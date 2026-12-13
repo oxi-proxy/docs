@@ -96,12 +96,72 @@ nameserver:
 
 ## `fallback-filter`
 
+决定采用 `nameserver` 还是 `fallback` 的结果。`fallback` 为空时不生效，并且只作用于 `A` 与 `AAAA` 查询；其他记录类型使用 `nameserver-policy` 或 `nameserver`。
+
+可以写成 `rules`，也可以使用 Mihomo 兼容字段；两者同时设置会报配置错误。
+
+### `rules`（推荐） { #fallback-filter-rules }
+
+!!! note "版本要求"
+    `rules` 需要 v0.12.1 之后的版本。旧版本会忽略该字段，并使用 Mihomo 兼容字段的默认值。
+
+每条规则的格式为 `类型,内容,目标`，目标为 `nameserver` 或 `fallback`。按顺序匹配，命中第一条即生效；最后一条必须是 `MATCH`。
+
+| 类型 | 匹配条件 |
+| --- | --- |
+| `DOMAIN` | 域名完全一致。 |
+| `DOMAIN-SUFFIX` | 该域名及其子域名。 |
+| `IP-CIDR` | `nameserver` 返回的 IP 在该网段内。 |
+| `GEOIP` | `nameserver` 返回的 IP 属于该国家，需要配置 `mmdb`。 |
+| `RULE-SET` | 域名或返回的 IP 在该[规则集](providers.md)内，仅支持 `behavior: domain` 与 `behavior: ipcidr`。 |
+| `MATCH` | 匹配所有查询，写作 `MATCH,目标`。 |
+
+```yaml
+rule-providers:
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs"
+    path: ./ruleset/cn_ip.mrs
+  private_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs"
+    path: ./ruleset/private_ip.mrs
+
+dns:
+  enable: true
+  nameserver: [223.5.5.5]
+  fallback: [tls://1.1.1.1:853]
+  fallback-filter:
+    rules:
+      - DOMAIN-SUFFIX,google.com,fallback
+      - IP-CIDR,240.0.0.0/4,fallback
+      - RULE-SET,private_ip,nameserver
+      - RULE-SET,cn_ip,nameserver
+      - MATCH,fallback
+```
+
+- 同一个规则集同时用于此处和路由 `rules` 时，只会加载一份。
+- 建议把域名规则写在前面：在遇到 IP 规则之前命中的域名规则只查询其目标，即使查询失败也不会改用另一组。
+- 一旦遇到 IP 规则或 `MATCH,nameserver`，就会同时查询两组上游；`nameserver` 查询失败或没有返回 IP 时，也会采用 `fallback`。
+- 规则集或 MMDB 尚未加载时，对应规则不会命中。
+- 不支持 `no-resolve` 等规则选项。
+
+### Mihomo 兼容字段 { #fallback-filter-mihomo }
+
+未设置 `rules` 时使用这些字段，完全省略 `fallback-filter` 时也是如此。
+
 | YAML 键名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `geoip` | `bool` | `true` | 当主 `nameserver` 返回的 IP 不属于 `geoip-code` 国家时采用 `fallback`。若未配置或尚未加载 `mmdb`，该过滤条件默认放行至 `fallback`。 |
 | `geoip-code` | `string` | `"CN"` | 国家代码（内部统一转为大写）。 |
 | `ipcidr` | `list[CIDR]` | `[]` | 主 DNS 返回 IP 命中列表内任一 CIDR 时改用 `fallback`。 |
 | `domain` | `list[string]` | `[]` | 命中这些域名的查询直接采用 `fallback`。 |
+
+`geoip` 会信任内网地址和查不到国家的 IP。改用 `rules` 时，请像上面的示例一样为内网地址添加规则；查不到国家的 IP 则按 `MATCH` 处理。
 
 ## 完整 DNS 配置示例
 
