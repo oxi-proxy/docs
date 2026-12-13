@@ -96,12 +96,72 @@ nameserver:
 
 ## `fallback-filter`
 
+Decides whether to use the answer from `nameserver` or `fallback`. It has no effect when `fallback` is empty, and it only applies to `A` and `AAAA` queries. Other record types use `nameserver-policy` or `nameserver`.
+
+Write it either as `rules` or with the Mihomo-compatible fields. Setting both is a configuration error.
+
+### `rules` (Recommended) { #fallback-filter-rules }
+
+!!! note "Version"
+    `rules` requires a release newer than v0.12.1. Older versions ignore it and use the defaults of the Mihomo-compatible fields.
+
+Each rule is `TYPE,payload,target`, where the target is `nameserver` or `fallback`. The first matching rule applies, and the last rule must be `MATCH`.
+
+| Type | Matches |
+| --- | --- |
+| `DOMAIN` | The exact domain. |
+| `DOMAIN-SUFFIX` | The domain and its subdomains. |
+| `IP-CIDR` | The IP returned by `nameserver` is in this range. |
+| `GEOIP` | The IP returned by `nameserver` belongs to this country. Requires `mmdb`. |
+| `RULE-SET` | The domain or returned IP is in this [rule provider](providers.md). Only `behavior: domain` and `behavior: ipcidr` are accepted. |
+| `MATCH` | Everything. Written as `MATCH,target`. |
+
+```yaml
+rule-providers:
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs"
+    path: ./ruleset/cn_ip.mrs
+  private_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs"
+    path: ./ruleset/private_ip.mrs
+
+dns:
+  enable: true
+  nameserver: [223.5.5.5]
+  fallback: [tls://1.1.1.1:853]
+  fallback-filter:
+    rules:
+      - DOMAIN-SUFFIX,google.com,fallback
+      - IP-CIDR,240.0.0.0/4,fallback
+      - RULE-SET,private_ip,nameserver
+      - RULE-SET,cn_ip,nameserver
+      - MATCH,fallback
+```
+
+- A rule provider used here and in the routing `rules` is loaded only once.
+- Put domain rules first. A domain rule reached before any IP rule queries only its target, even if that query fails.
+- Once an IP rule or `MATCH,nameserver` is reached, both groups are queried. `fallback` is also used when `nameserver` fails or returns no IP.
+- Rules whose provider or MMDB has not loaded yet do not match.
+- Rule options such as `no-resolve` are not supported.
+
+### Mihomo-Compatible Fields { #fallback-filter-mihomo }
+
+These fields apply whenever `rules` is not set, including when `fallback-filter` is omitted.
+
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `geoip` | `bool` | `true` | If `nameserver` returns an IP outside `geoip-code`, prefer `fallback`. If no `mmdb` is configured/loaded, the filter evaluates to `true` (uses `fallback`). |
 | `geoip-code` | `string` | `"CN"` | ISO country code (normalized to uppercase). |
 | `ipcidr` | `list[CIDR]` | `[]` | Results matching any of these CIDRs trigger `fallback`. |
 | `domain` | `list[string]` | `[]` | Queries matching these domains always use `fallback`. |
+
+`geoip` treats private addresses and IPs with no known country as trusted. When replacing it with `rules`, add a rule for private addresses, as in the example above. IPs with no known country then follow `MATCH`.
 
 ## Complete DNS Example
 
