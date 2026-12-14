@@ -8,19 +8,23 @@ ClashRS exposes a Clash-compatible HTTP/WebSocket control API over TCP and/or lo
 
 - A leading colon such as `:9090` expands to `127.0.0.1:9090`.
 - **Non-loopback safety enforcement**: Binding to any non-loopback address (e.g. `0.0.0.0:9090`) **requires both** a non-empty `secret` and explicit CORS origins (`external-controller-cors` or `cors-allow-origins`), or startup fails.
-- **Authentication**: When `secret` is non-empty, send `Authorization: Bearer <secret>` on HTTP requests, or `?token=<secret>` on WebSocket upgrades. `/ui`, `/ui/*`, and CORS preflight `OPTIONS` requests (with an `Origin` header) are exempt. With MCP on, `/mcp` also accepts OAuth access tokens from local AI agents, and the OAuth endpoints skip the secret check but answer loopback hosts only; see [MCP & AI Assistant](mcp.md).
-- **CORS**: Allows `GET`, `POST`, `PUT`, and `PATCH` (note: `DELETE` is not currently included in the CORS allow-methods list), headers `Authorization` and `Content-Type`, and `allow-private-network: true` by default.
+- **Authentication**: When `secret` is non-empty, send `Authorization: Bearer <secret>` on HTTP requests, or `?token=<secret>` on WebSocket upgrades. Secret comparison is constant-time (`aws_lc_rs`), and `?token=` query strings are stripped from debug/trace logs. `/ui`, `/ui/*`, and CORS preflight `OPTIONS` requests (with an `Origin` header) are exempt. With MCP on, `/mcp` also accepts OAuth access tokens from local AI agents, and the OAuth endpoints skip the secret check but answer loopback hosts only; see [MCP & AI Assistant](mcp.md).
+- **CORS**: Allows `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, headers `Authorization` and `Content-Type`, and `allow-private-network: true` by default.
+- **Cross-Site `Origin` & DNS-Rebinding (`Host`) Protection**:
+  - Enforced on the TCP listener for all HTTP and WebSocket requests (non-browser clients without an `Origin` header are unaffected by `Origin` checks).
+  - **Default `Origin` policy** (when CORS origins are unconfigured): with a non-empty `secret`, allows `*`; without a `secret` (loopback only), allows **only** loopback origins (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`). Rejected origins receive `403 Forbidden` (`"forbidden origin"`).
+  - **DNS-rebinding (`Host`) check**: active on loopback listeners without a `secret` and without a `*` origin—rejects non-loopback `Host` headers that do not match a configured origin authority with `403 Forbidden` (`"forbidden host"`). Disabled when `secret` is set so reverse proxies work.
 
 ### IPC Listener (`external-controller-ipc` / `--controller-ipc`)
 
 - **Unix**: Unix Domain Socket (parent directory created automatically; stale socket file removed before bind).
-- **Windows**: Named Pipe (e.g. `\\.\pipe\clash-rs`), secured by Windows SDDL (`--controller-pipe-sddl` or `LISTEN_NAMEDPIPE_SDDL`; defaults to `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)`).
+- **Windows**: Named Pipe (e.g. `\\.\pipe\clash-rs`), secured by Windows SDDL (`--controller-pipe-sddl` or `LISTEN_NAMEDPIPE_SDDL`; defaults to `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)`). Keeps a listening instance available concurrently while serving connected clients.
 - **No bearer-token auth**: IPC relies on OS filesystem/pipe ACLs rather than `secret`.
-- Can run simultaneously alongside the TCP listener.
+- **Independent lifecycle**: TCP and IPC listeners run independently—one failing does not stop the other.
 
 ### MCP (`mcp.enable`)
 
-By default (`mcp.enable: true`), the controller also serves the MCP endpoint `/mcp`, the OAuth endpoints AI agents sign in with, and `/mcp/clients` for managing authorized agents. These routes have their own CORS rules: they also allow `DELETE` and the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers. See [MCP & AI Assistant](mcp.md).
+By default (`mcp.enable: true`), the controller also serves the MCP endpoint `/mcp`, the OAuth endpoints AI agents sign in with, and `/mcp/clients` for managing authorized agents. These routes have their own CORS rules that additionally allow the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers. See [MCP & AI Assistant](mcp.md).
 
 ### Automatic WebSocket Path Rewriting
 
@@ -36,30 +40,35 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | --- | --- | --- |
 | `GET` | `/` | Health check; returns `{"hello": "clash-rs"}`. |
 | `GET` | `/version` | Returns `{"version": "<version>", "meta": false}` (and optional `commit` when non-empty). |
-| `POST` | `/restart` | Restarts the process after 1 second (preserves CLI args & env). Returns `{"status": "ok"}`. **Returns `409 Conflict` in `--service-mode`.** |
+| `POST` | `/restart` | Restarts the process after 1 second (preserves CLI args, env, and the original launch working directory—important under `--compatibility`). Returns `{"status": "ok"}`, `404 Not Found` (JSON) when running embedded, or plain-text `409 Conflict` (`"an upgrade is in progress"`) while an upgrade holds the executable lock. |
+| `POST` | `/upgrade` | Downloads and installs a newer release from GitHub Releases, verifies SHA-256 checksum and `-V`, backs up the current binary to `<exe>.old`, and restarts after 1 second. See details below. |
 | `GET` | `/ui`, `/ui/`, `/ui/{*path}` | Serves `external-ui` static files or falls back to the embedded dashboard (`dashboard` feature). No auth required. |
+
+!!! note "`POST /upgrade` Parameters & Status Codes"
+    - **Query parameters**: `channel` (`""`, `"auto"`, or `"release"`) and `force=true` (reinstall even if already on the latest version).
+    - **Status codes**: `200 OK` (upgrade verified and restart scheduled), `400 Bad Request` (invalid `channel`), `404 Not Found` (running embedded), `409 Conflict` (upgrade already in progress), `500 Internal Server Error` (already on latest without `force=true`, or download/verification/install failure).
 
 ### Configuration & GeoData
 
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/configs` | Returns current runtime summary (`port`, `socks-port`, `redir-port`, `tproxy-port`, `mixed-port`, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, `allow-lan`, `listeners`, `lan-ips`, `dns-listen`). |
-| `PUT` | `/configs` | Full configuration reload. JSON body `{"path"?: string, "payload"?: string}`: uses `payload` YAML directly if given, else loads `path` (validated by `SafePaths`), else reloads the startup config file. Returns `204 No Content`. |
-| `PATCH` | `/configs` | Runtime partial update for `port`, `socks-port`, `redir-port`, `tproxy-port`, `mixed-port`, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, `allow-lan`. Listener port/bind changes restart listeners. Returns `202 Accepted`. |
-| `POST` | `/configs/geo` | Updates GeoData databases (Country MMDB, ASN MMDB, GeoSite; 60s timeout, atomic write with rollback) and flushes DNS cache. Returns `204 No Content`. |
+| `PUT` | `/configs` | Full configuration reload (accepts optional `?force=` query param for Mihomo compatibility). JSON body `{"path"?: string, "payload"?: string}`: uses `payload` YAML directly if given, else loads `path` (validated by `SafePaths`), else reloads the startup config file. Waits for reload to finish and returns `204 No Content` on success or `500` with `{"message": "..."}` on failure. |
+| `PATCH` | `/configs` | Runtime partial update for `port`, `socks-port`, `redir-port`, `tproxy-port`, `mixed-port`, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, `allow-lan`. `allow-lan` applies live without restarting listeners; port/bind changes restart only affected listeners. Returns `202 Accepted`. |
+| `POST` | `/configs/geo` | Updates GeoData databases (Country MMDB, ASN MMDB, GeoSite; 60s timeout, atomic write with rollback) and flushes DNS cache. Returns `204 No Content` on update, `200 OK` with `{"updated": false}` when no GeoData source is configured, or `500` on error. |
 | `POST` | `/upgrade/geo` | Mihomo-compatible alias for `POST /configs/geo`. |
 
 ### Proxies & Proxy Groups
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/proxies` | Lists all proxies and proxy groups (`{"proxies": {...}}`). |
-| `GET` | `/proxies/{name}` | Details for a single proxy or group (`404` if missing). |
+| `GET` | `/proxies` | Lists all proxies and proxy groups (`{"proxies": {...}}`). Proxy secrets (`password`, `uuid`) are omitted from responses. |
+| `GET` | `/proxies/{name}` | Details for a single proxy or group (`404` if missing). Proxy secrets (`password`, `uuid`) are omitted from responses. |
 | `PUT` | `/proxies/{name}` | Selects an item in a `select` group (or pins/unpins a `url-test` group). Body: `{"name": "<target>"}`. Persists when `profile.store-selected: true`. Returns `202 Accepted`. |
 | `GET` | `/proxies/{name}/delay` | Latency test for a proxy or group. Required query params: `?url=<test_url>&timeout=<ms>`. Returns `{"delay": <ms>, "overall": <ms>}`. |
 | `GET` | `/group` | Lists all proxy groups (`{"proxies": [...]}`). |
 | `GET` | `/group/{name}` | Details for a single proxy group (`404` if not a group). |
-| `GET` | `/group/{name}/delay` | Tests all members in a group. Required query params: `?url=<test_url>&timeout=<ms>`. Returns `{"<group_name>": <ms>}`. |
+| `GET` | `/group/{name}/delay` | Tests all members in a group. Required query params: `?url=<test_url>&timeout=<ms>` (both parameters are required for query parsing; pass an empty `url=` to use the group's configured test URL, or provide a URL as a fallback when the group's configured URL is empty/unset). Returns `{"<group_name>": <ms>}`. |
 
 ### Providers
 
@@ -86,9 +95,9 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | `DELETE` | `/connections` | Closes all active connections. |
 | `DELETE` | `/connections/{id}` | Closes a single connection by UUID. |
 | `GET` | `/flows` | **ClashRS extension**: aggregated flow stats grouped by `(dst_host, dst_port, protocol)`. Query params: `?top=<1..=500>` (default `20`), `?include_closed=<bool>` (default `true`). Supports WebSocket (`?interval=<secs>`, default `5`). |
-| `GET` | `/memory` | HTTP returns `{"inuse": <bytes>, "oslimit": <bytes>}`; WebSocket streams updates (`?interval=<secs>`, default `1`; `oslimit` is `0` over WS). |
+| `GET` | `/memory` | HTTP returns `{"inuse": <bytes>, "oslimit": <bytes>}`; WebSocket streams updates with the same `oslimit` (`?interval=<secs>`, default `1`; `?interval=0` is clamped to `1`s). |
 | `GET` (WS) | `/traffic` (or `/ws/traffic`) | WebSocket stream emitting `{"up": <B/s>, "down": <B/s>}` every second. |
-| `GET` (WS) | `/logs` (or `/ws/logs`) | WebSocket stream emitting `LogEvent` JSON messages. |
+| `GET` (WS) | `/logs` (or `/ws/logs`) | WebSocket stream emitting `LogEvent` JSON messages (skips lagged entries instead of closing the socket). |
 | `GET` | `/user-stats` | **ClashRS extension**: returns and resets per-`inboundUser` traffic counters (`{"<user>": {"upload": <bytes>, "download": <bytes>}}`). |
 
 ### Cache & DNS

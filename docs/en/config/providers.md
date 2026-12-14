@@ -4,6 +4,12 @@ Providers load proxies, rules, or inbound listeners dynamically from remote HTTP
 
 All local file and cache `path` values resolve relative to `-d` and are validated against [Safe Paths](../guides/compatibility.md#safe-paths).
 
+!!! note "HTTP Headers, Status Checks, Initial-Load Retries & Reload Lifecycle"
+    - **Custom `header`**: All `type: http` providers (`proxy-providers`, `rule-providers`, and `inbound-providers`) support `header` (`map[string -> string | list[string]]`, optional, default empty). Requests default to `User-Agent: clash-rs/<version>` unless overridden by a `User-Agent` header; header names and values are validated at config load time.
+    - **HTTP status validation**: Non-2xx HTTP responses are rejected as errors instead of being parsed as payloads.
+    - **Background initial-load retry**: If initial load fails for a `proxy-provider` or `rule-provider` (HTTP or file), the provider is kept and retried in the background with exponential backoff starting at **5 s**, doubling up to `interval` and capped at **300 s (5 minutes)** (even when `interval: 0` or unset), stopping once loaded. Delayed `proxy-provider` loads automatically restore stored `select` group choices.
+    - **Clean reload**: On config reload, `rule-provider` background polling and file-watching tasks stop cleanly and updates are installed in order.
+
 ---
 
 ## Proxy Providers (`proxy-providers`) { #proxy-providers }
@@ -15,7 +21,8 @@ Supports **`http`** and **`file`** types (`inline` is not supported for `proxy-p
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `type` | `"http"` | Yes | — | Remote HTTP provider. |
-| `url` | `string` | Yes | — | Valid HTTP(S) URL (fetched directly; `proxy` and custom `header` fields are not implemented). |
+| `url` | `string` | Yes | — | Valid HTTP(S) URL (fetched directly; `proxy` is not implemented). |
+| `header` | `map[string -> string \| list[string]]` | No | `{}` | Custom HTTP request headers (validated at config load; defaults to `User-Agent: clash-rs/<version>` unless overridden). |
 | `path` | `string` | No | `proxy_providers/<md5(url)>.yaml` | Local cache file path (relative to `-d`). |
 | `interval` | `u64` (seconds) | No | `86400` (24 hours) | Auto-refresh interval (`0` disables scheduled fetches). |
 | `health-check` | object | No | See below | Health-check configuration. |
@@ -33,7 +40,7 @@ Supports **`http`** and **`file`** types (`inline` is not supported for `proxy-p
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `enable` | `bool` | — | **Important**: ClashRS currently does **not** check `enable`; automatic health checks run whenever `interval != 0`. Set `interval: 0` explicitly to disable automatic checks. |
+| `enable` | `bool` | `true` | Enables or disables automatic periodic and post-update health checks. Setting `enable: false` disables them even when `interval` is non-zero. |
 | `url` | `string` | `"http://www.gstatic.com/generate_204"` | Latency test URL. |
 | `interval` | `u64` (seconds) | `300` | Check interval (`0` disables automatic checks). |
 | `lazy` | `bool` | `true` | Defer checks until traffic uses the provider. |
@@ -73,7 +80,7 @@ proxy-providers:
 ```
 
 !!! note "Unsupported Mihomo `proxy-providers` Fields"
-    `proxy`, `header`, `filter`, `exclude-filter`, `exclude-type`, `override`, `payload`, `size-limit`, `dialer-proxy`, `health-check.expected-status`, and `health-check.timeout` are not defined.
+    `proxy`, `filter`, `exclude-filter`, `exclude-type`, `override`, `payload`, `size-limit`, `dialer-proxy`, `health-check.expected-status`, and `health-check.timeout` are not defined.
 
 ---
 
@@ -85,8 +92,11 @@ Supports **`http`**, **`file`**, and **`inline`** types; initialized asynchronou
 
 - **`behavior`** (required):
   - `domain` — compiled into a compact `DomainSet` supporting exact domains, `*.example.com` (single-level wildcard), `.example.com` (subdomains only), and `+.example.com` (domain and all subdomains).
+      - **v0.12.2** searches all wildcard branches. When loading YAML or text rules, ClashRS splits names on `.`, `。`, `．`, or `｡`, uses IDNA to convert only non-ASCII labels to Punycode, lowercases the result, and removes one trailing dot. It does not validate the characters in ASCII labels.
+      - In v0.12.2, ClashRS warns and skips the entire rule if a label conversion fails or yields an empty string, or if the normalized name is empty or contains an empty label after the first (e.g. `example..com`).
+      - **v0.12.1** does not convert Unicode domains to Punycode. Write internationalized names in lowercase Punycode (e.g. `xn--bcher-kva.example` for `bücher.example`).
   - `ipcidr` — compiled into a `CidrTrie` of IPv4/IPv6 CIDRs.
-  - `classical` — targetless routing rules (`TYPE,PAYLOAD[,OPTIONS]`, nested `RULE-SET` forbidden), with fast indexes for `DOMAIN`, `DOMAIN-SUFFIX`, `DOMAIN-KEYWORD`, and `IP-CIDR` (without `no-resolve`).
+  - `classical` — targetless routing rules (`TYPE,PAYLOAD[,OPTIONS]`, nested `RULE-SET` forbidden), with fast indexes for `DOMAIN`, `DOMAIN-SUFFIX`, `DOMAIN-KEYWORD`, `IP-CIDR` (without `no-resolve`), and **`IP-ASN`**.
 - **`format`** (optional, default `yaml`):
   - `yaml` — YAML object with a `payload: [...]` list.
   - `text` — line-delimited plain text (ignores blank lines and `#` / `//` comments).
@@ -96,7 +106,7 @@ Supports **`http`**, **`file`**, and **`inline`** types; initialized asynchronou
 
 | Type | Required Keys | Optional Keys & Defaults |
 | --- | --- | --- |
-| `http` | `type: http`, `url`, `behavior` | `interval` (`0`), `path` (`rules/<md5(url)>`), `format` (`yaml`), `inline-rules` / `payload` (merged for `yaml`/`text`) |
+| `http` | `type: http`, `url`, `behavior` | `header` (`{}`), `interval` (`0`), `path` (`rules/<md5(url)>`), `format` (`yaml`), `inline-rules` / `payload` (merged for `yaml`/`text`) |
 | `file` | `type: file`, `path`, `behavior` | `interval` (`None`; uses OS file watcher), `format` (`yaml`), `inline-rules` / `payload` (merged for `yaml`/`text`) |
 | `inline` | `type: inline`, `behavior`, `inline-rules` (alias `payload`) | `path` (`rules/<md5(name)>`, unused at runtime) |
 
@@ -132,7 +142,7 @@ Dynamically loads additional [`listeners`](inbounds/index.md) from a local YAML 
 
 | Type | Required Keys | Optional Keys & Defaults |
 | --- | --- | --- |
-| `http` | `type: http`, `url` | `interval` (`86400` seconds), `path` (`inbound_providers/<md5(url)>.yaml`) |
+| `http` | `type: http`, `url` | `header` (`{}`), `interval` (`86400` seconds), `path` (`inbound_providers/<md5(url)>.yaml`) |
 | `file` | `type: file`, `path` | `interval` (`0`, disables polling; uses file watcher) |
 
 For `shadowsocks`, `anytls`, and `hysteria2` listeners, updating `users` inside an inbound provider refreshes user credentials in place without closing the listening socket.

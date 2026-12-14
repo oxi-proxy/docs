@@ -13,8 +13,8 @@ ClashRS can be driven by desktop GUI launchers, mobile apps built on `clash-ffi`
 ClashRS supports Mihomo-compatible profiles and TUN settings used by Clash Verge:
 
 1. Select **ClashRS** as the core in Clash Verge settings.
-2. When using **Clash Verge Service**, keep configuration files and all referenced assets (GeoData, providers, certificates) inside the service runtime directory, because service mode enforces [Safe Paths](../guides/compatibility.md#safe-paths).
-3. When enabling **TUN** on Windows, all stack choices (`system`, `gvisor`, `mixed`) use the same native ClashRS Rust network stack, and Wintun is handled automatically when `wintun.dll` is present or embedded.
+2. Keep configuration files and all referenced assets (GeoData, providers, certificates) inside the working directory (or list extra roots in `SAFE_PATHS`), because ClashRS enforces [Safe Paths](../guides/compatibility.md#safe-paths) by default.
+3. When enabling **TUN** on Windows, all stack choices (`system`, `gvisor`, `mixed`) use the same native ClashRS Rust network stack, and Windows MSVC builds embed Wintun automatically (other Windows builds load `wintun.dll`).
 
 ### clash-rs-desktop (Proof of Concept)
 
@@ -42,7 +42,14 @@ secret: "change-me"
 
 Then open `http://127.0.0.1:9090/ui/` in a browser.
 
-The dashboard also has an **AI Assistant** page that chats with Claude or any OpenAI-compatible model and acts on the core through MCP. See [MCP & AI Assistant](../guides/mcp.md#ai-assistant-in-the-dashboard).
+Key capabilities of the embedded dashboard:
+
+- **Bilingual UI**: Switch between English and Simplified Chinese (`zh-CN`).
+- **Settings**: Displays the core version and short Git commit SHA, with **Update GeoData** (`POST /configs/geo`), **Core Upgrade** (`POST /upgrade`), and **MCP** authorized agent management.
+- **DNS**: One-click **flush DNS cache** and **flush Fake-IP pool**.
+- **Proxies**: Unified proxy cards with protocol badges, clickable per-proxy latency tests, 5-probe latency history bars, dimmed **Down** indicator on failed checks, and group header latency synced with the active member.
+- **Connections**: Clickable sortable columns (hovering freezes row order).
+- **AI Assistant**: Chats with Claude or any OpenAI-compatible model and acts on the core through MCP. See [MCP & AI Assistant](../guides/mcp.md#ai-assistant-in-the-dashboard).
 
 ### Using an External Dashboard (`external-ui`)
 
@@ -56,7 +63,7 @@ external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-
 ```
 
 - `external-ui` is resolved relative to the working directory (`-d`) and checked against `SafePaths`.
-- If the directory does not exist or is empty and `external-ui-url` is set, ClashRS downloads and extracts the archive (`.zip` or `.tgz`).
+- If the directory does not exist or is empty and `external-ui-url` is set, ClashRS downloads and extracts the archive (`.zip` or `.tgz`). For `.tgz` archives, extraction automatically strips a single common top-level directory (such as `dist/` or `./dist/`, even when it has its own tar entry).
 - URL fragment modifiers supported on `external-ui-url`:
   - `#force=true` — force re-download even if the directory is non-empty.
   - `#_clash_outbound=<name>` — download the archive through the named outbound proxy.

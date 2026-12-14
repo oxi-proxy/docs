@@ -94,18 +94,16 @@ impl DnsHijacker {
 
 当某个流或数据报适配器需要一个后台驱动任务（例如把异步协议引擎桥接到 `AsyncRead`/`AsyncWrite` 或 `Stream`/`Sink`）时，应将 `JoinHandle` 包装为 `tokio_util::task::AbortOnDropHandle`。
 
-`clash-lib/src/proxy/naive/stream.rs` 与 `clash-lib/src/proxy/naive/datagram.rs` 均采用这种写法：
+`clash-lib/src/proxy/naive/stream.rs`（持有 `task: Option<AbortOnDropHandle<io::Result<()>>>`）与 `clash-lib/src/proxy/naive/datagram.rs` 均采用这种写法。在 `naive/datagram.rs` 中，UDP 后台任务通过 `.with_guard(task)` 绑定到 `ChannelDatagram<WindPacket, WindPacket>` 上：
 
 ```rust
-pub(super) struct Datagram {
-    tx: PollSender<WindPacket>,
-    rx: mpsc::Receiver<WindPacket>,
-    local_addr: SocksAddr,
-    _task: AbortOnDropHandle<()>,
-}
+let task = AbortOnDropHandle::new(tokio::spawn(async move {
+    // ... 驱动 engine.outbound.handle_udp_with_deadline(...) 直至取消 ...
+}));
+ChannelDatagram::with_codec(tx, rx, encode, decode).with_guard(task)
 ```
 
-只要上层丢弃 `Datagram`（无论是正常结束、错误提前返回还是父任务取消），`_task` 都会自动终止后台 UDP 转发任务。若该后台任务还需要响应共享出站关闭信号，可再配合 `CancellationToken` 使用。
+只要上层丢弃返回的 `ChannelDatagram`（无论是正常结束、错误提前返回还是父任务取消），绑定的 `AbortOnDropHandle` 都会自动终止后台 UDP 转发任务。若该后台任务还需要响应共享出站关闭信号，可再配合 `CancellationToken` 使用。
 
 ### 3. 用 `tokio::select!` 绑定同作用域并发循环
 

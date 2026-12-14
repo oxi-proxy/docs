@@ -2,6 +2,7 @@
 # General
 mixed-port: 7890
 allow-lan: false
+# disable-keep-alive: false # default false on desktop/server, true on Android & iOS
 bind-address: 127.0.0.1
 mode: rule
 log-level: info
@@ -23,9 +24,12 @@ profile:
   store-fake-ip: false
   store-smart-stats: true
 
-# Static hosts (active when dns.use-hosts is true)
+# Static hosts (active when dns.use-hosts is true; accepts single IP or list)
 hosts:
   router.lan: 192.168.1.1
+  app.internal:
+    - 192.0.2.10
+    - 2001:db8::10
 
 # Built-in anti-spoofing DNS
 dns:
@@ -58,7 +62,9 @@ dns:
     ipcidr:
       - 240.0.0.0/4
   nameserver-policy:
-    "+.internal.example.com": 192.168.1.1
+    "+.internal.example.com":
+      - 192.168.1.1
+      - 192.168.1.2
 
 # TUN (disabled by default; enable as needed)
 tun:
@@ -87,6 +93,11 @@ tunnels:
     target: 1.1.1.1:53
     proxy: PROXY
 
+# WebAssembly outbound plugins (requires `plugin` feature; see config/outbounds/plugin.md)
+# plugins:
+#   my-proto:
+#     path: plugins/my_proto.wasm
+
 # Outbound proxies
 proxies:
   - name: ss-2022
@@ -108,7 +119,7 @@ proxies:
     servername: www.example.org
     reality-opts:
       public-key: "REPLACE_WITH_32BYTE_URLSAFE_BASE64_KEY"
-      short-id: "0123456789abcdef"
+      short-id: "0123456789abcdef" # optional
 
   - name: trojan-grpc
     type: trojan
@@ -155,8 +166,10 @@ proxies:
     server: hy2.example.com
     port: 443
     password: "replace-with-password"
+    up: "50 Mbps"
+    down: "200 Mbps"
     sni: hy2.example.com
-    skip-cert-verify: false
+    skip-cert-verify: false # default
 
   - name: anytls-node
     type: anytls

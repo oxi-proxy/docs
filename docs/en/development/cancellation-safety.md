@@ -141,7 +141,7 @@ When implementing a framed protocol (such as Shadowsocks, VMess, VLESS, or AnyTL
 If you need to select between receiving data and waiting for channel capacity:
 
 - **With `tokio::sync::mpsc::Sender`**: await `tx.reserve().await` (which is cancellation safe) to obtain a `Permit`, then synchronously call `permit.send(item)` once you have the item. Dropping a `Permit` releases the slot without losing any payload.
-- **When implementing `futures::Sink` over `mpsc::Sender`**: use `tokio_util::sync::PollSender`, as ClashRS does in `clash-lib/src/proxy/naive/datagram.rs` and `clash-lib/src/proxy/tailscale/datagram.rs`. `PollSender` manages permit reservation inside `poll_ready` so `start_send` never blocks or loses packets.
+- **When implementing `futures::Sink` over `mpsc::Sender`**: use `tokio_util::sync::PollSender`, as ClashRS does in the shared `ChannelDatagram` helper (`clash-lib/src/proxy/datagram/channel.rs`, used by both `naive` and `tailscale` UDP datagrams) as well as in `clash-lib/src/proxy/plugin/io.rs` and `clash-lib/src/proxy/wg/stack/tcp.rs`. `PollSender` manages permit reservation inside `poll_ready` so `start_send` never blocks or loses packets.
 
 ### 5. Watch Out for `select!` Handler Blocking
 

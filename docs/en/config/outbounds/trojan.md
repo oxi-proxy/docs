@@ -15,8 +15,8 @@ For transport block details (`ws-opts`, `grpc-opts`), see [Common Types & Transp
 | `sni` | `string` | No | `server` | TLS SNI. |
 | `alpn` | `list[string]` | No | `["http/1.1"]` for `ws`; `["h2", "http/1.1"]` otherwise | TLS ALPN protocols. |
 | `skip-cert-verify` | `bool` | No | `false` | Skip TLS certificate verification. |
-| `udp` | `bool` | No | `false` | Enable UDP relay. |
-| `network` | `"ws"` \| `"grpc"` | No | Native TLS/TCP | Optional underlying transport. |
+| `udp` | `bool` | No | `false` | Enable UDP relay (replies preserve the server-reported source address, including IPv4 unmapping on dual-stack servers). |
+| `network` | `"tcp"` \| `"ws"` \| `"grpc"` | No | `"tcp"` | Optional underlying transport (`"tcp"` uses native TLS/TCP). |
 | `ws-opts` | [`WsOpt`](../types.md#ws-opts) | When `network: ws` | `None` | WebSocket transport options. |
 | `grpc-opts` | [`GrpcOpt`](../types.md#grpc-opts) | When `network: grpc` | `None` | gRPC transport options. |
 | `tls-cert`, `tls-key` | `string` | No | `None` | Paired mTLS client certificate and private key. |

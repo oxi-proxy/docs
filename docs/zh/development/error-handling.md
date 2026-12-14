@@ -8,7 +8,7 @@ ClashRS 既包含**可复用的库 crate**（`clash-lib`、`clash-dns`、`clash-
 
 | 层级 / Crate | 错误类型 | 适用场景与仓库实例 |
 | --- | --- | --- |
-| 核心公共 API（`clash-lib/src/lib.rs`） | `clash_lib::Error`（`thiserror::Error`）与 `clash_lib::Result<T>` | 供调用方按变体匹配的类型化错误：`Io`、`InvalidConfig`、`ProfileError`、`DNSError`、`DNSServerError`、`Crypto`、`Operation`、`Other(anyhow::Error)` |
+| 核心公共 API（`clash-lib/src/lib.rs`） | `clash_lib::Error`（`thiserror::Error`）与 `clash_lib::Result<T>` | 供调用方按变体匹配的类型化错误：`Io`、`InvalidConfig`、`ProfileError`、`DNSError`、`DNSServerError`、`Crypto`、`Operation`、`IpNet`（`#[from] ipnet::AddrParseError`）、`Other(anyhow::Error)` |
 | 子领域库模块 | 领域 `thiserror` 枚举 | `watfaq_dns::DNSError`（`clash-dns/src/handler.rs`）、`clash_lib::proxy::ProxyError`（`clash-lib/src/proxy/mod.rs`） |
 | 协议数据面（`ProxyStream`、`InboundDatagram`、`OutboundDatagram`、传输层） | `std::io::Error` | 直接契合 Tokio `AsyncRead` / `AsyncWrite` 与 `futures::Sink`，同时保留 `io::ErrorKind` |
 | 应用入口与内部胶水层（`clash-bin/src/main.rs`、DNS 解析器内部、Provider 解析器） | `anyhow::Result<T>` | 调用方只需展示或记录错误时，配合 `.context(...)` / `.with_context(...)` 快速传播并附加上下文 |
@@ -21,9 +21,8 @@ ClashRS 既包含**可复用的库 crate**（`clash-lib`、`clash-dns`、`clash-
 
 代理核心持续处理来自本地客户端、远端节点、DNS 上游、远程 Provider 与 REST API 的不可信输入。
 
-- **在运行期路径中避免使用 `.unwrap()` 与 `.expect()`**——尤其在数据包解码、协议握手、YAML 配置解析以及文件/网络 I/O 路径中；
-- 使用 `?`、`ok_or_else` 或显式 `match` 传播可恢复错误；
-- 仅在外部输入绝不可能触发的内部不变量处（在消息中写明原因）或 `#[cfg(test)]` 测试代码中使用 `expect("...")`；
+- **全面避免 `.unwrap()` 与 `.expect()`**——不仅限于运行期路径（数据包解码、协议握手、YAML 配置解析、文件/网络 I/O），**在 `#[cfg(test)]` 测试代码中也同样遵守**；
+- 使用 `?`、`ok_or_else` 或显式 `match` 传播可恢复错误；编写测试时让测试函数返回 `Result` 并用 `?` 替代 `.unwrap()` / `.expect()`；
 - 警惕标准库互斥锁中毒（`.lock().unwrap()`）：需要跨 `.await` 持锁时应使用 `tokio::sync`，共享状态应尽量缩短持锁范围并防范锁内 panic。
 
 ### 2. 保留 `ErrorKind` 与错误源链（Source Chain）
@@ -82,13 +81,13 @@ ClashRS 既包含**可复用的库 crate**（`clash-lib`、`clash-dns`、`clash-
 
 ### 6. REST API 与 FFI 边界规范
 
-- **REST API**：统一返回结构化 JSON（`{"message": "..."}`）与准确状态码（例如配置无效返回 `400 Bad Request`，`--service-mode` 下禁止 `POST /restart` 返回 `409 Conflict`，内部异常返回 `500 Internal Server Error`），避免泄露敏感配置或原始堆栈。
+- **REST API**：通常返回结构化 JSON（`{"message": "..."}`）与准确状态码（例如配置无效返回 `400 Bad Request`，嵌入式宿主中调用 `POST /restart` 或 `POST /upgrade` 返回 `404 Not Found`，升级已在进行中时再次调用 `POST /upgrade` 返回 `409 Conflict`，内部异常返回 `500 Internal Server Error`；注意升级持锁时 `POST /restart` 当前返回纯文本 `409 Conflict` `"an upgrade is in progress"` 而非 JSON），避免泄露敏感配置或原始堆栈。
 - **FFI（`clash-ffi`）**：解引用外部指针前先判空，将 `Result` 转为明确的 C 字符串或整型状态码，确保任何路径都不在 `extern "C"` 函数内部发生 panic（跨越 FFI 栈展开属于未定义行为）。
 
 ## 代码审查清单
 
 - [ ] 库接口与协议数据面使用 `thiserror` 或带准确 `ErrorKind` 的 `std::io::Error`，避免随意拼接裸字符串。
 - [ ] `anyhow` 错误在关键步骤通过 `.context(...)` / `.with_context(...)` 补充了排障上下文，并在面向用户的边界使用 `{e:#}` 展示完整错误链。
-- [ ] 新增代码中没有可被网络对端、配置文件或 API 输入触发的 `.unwrap()` / `.expect()`。
+- [ ] 生产代码与测试代码中均无新增的 `.unwrap()` / `.expect()`（测试函数返回 `Result` 并使用 `?`）。
 - [ ] 每个错误只在合适的边界记录一次，且日志级别符合故障性质（网络噪声用 `trace`/`debug`，瞬态故障用 `warn`，需人工介入的故障用 `error`）。
 - [ ] 配置热重载或 Provider 更新失败时，原有运行状态保持完好。

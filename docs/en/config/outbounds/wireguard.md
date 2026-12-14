@@ -3,18 +3,18 @@
 Userspace WireGuard client implemented with BoringTun.
 
 - **Feature**: `wireguard` (enabled in `standard` / default builds).
-- **`connect-via`**: Ignored at runtime.
+- **`connect-via` / `dialer-proxy`**: Supported — dials the WireGuard endpoint's UDP tunnel through the configured upstream connector (remains `ConnectorType::None`, so it cannot be dialed as a later hop inside a `relay` group).
 
 ## Fields
 
 | Key | Alias | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `name`, `server`, `port` | — | Common | Yes | — | Peer endpoint hostname/IP and UDP port. |
-| `private-key` | — | `string` | Yes | — | Base64 WireGuard client private key. |
-| `public-key` | — | `string` | Yes | — | Base64 peer public key. |
-| `pre-shared-key` | `preshared-key` | `string` | No | `None` | Optional Base64 pre-shared key. |
-| `ip` | — | IPv4 CIDR | Yes | — | Local tunnel IPv4 CIDR (e.g. `10.0.0.2/32`). |
-| `ipv6` | — | IPv6 CIDR | No | `None` | Local tunnel IPv6 CIDR. |
+| `name`, `server`, `port`, `connect-via` | `dialer-proxy` | Common | Yes (except `connect-via`) | — | Peer endpoint hostname/IP, UDP port, and optional upstream connector for the WireGuard UDP tunnel. |
+| `private-key` | — | `string` | Yes | — | 32-byte Base64 WireGuard client private key (validated at config load without echoing secret keys in errors). |
+| `public-key` | — | `string` | Yes | — | 32-byte Base64 peer public key (validated at config load). |
+| `pre-shared-key` | `preshared-key` | `string` | No | `None` | Optional 32-byte Base64 pre-shared key (validated at config load without echoing secret keys in errors). |
+| `ip` | — | IPv4 or IPv4 CIDR | Yes | — | Local tunnel IPv4 CIDR (e.g. `10.0.0.2/32`) or bare IPv4 (`10.0.0.2`); address family is validated at load. |
+| `ipv6` | — | IPv6 or IPv6 CIDR | No | `None` | Local tunnel IPv6 CIDR (e.g. `fd00::2/128`) or bare IPv6 (`fd00::2`); address family is validated at load. |
 | `mtu` | — | `u16` | No | `1420` | WireGuard tunnel MTU. |
 | `udp` | — | `bool` | No | `false` | Enable UDP relay over the tunnel. |
 | `remote-dns-resolve` | — | `bool` | No | `false` | Resolve destination domains through `dns` servers over the tunnel. |

@@ -8,7 +8,7 @@ Choose the error representation based on the boundary you are implementing:
 
 | Layer / Crate | Error Type | Purpose & Examples |
 | --- | --- | --- |
-| Core public API (`clash-lib/src/lib.rs`) | `clash_lib::Error` (`thiserror::Error`) & `clash_lib::Result<T>` | Typed errors callers can match on: `Io`, `InvalidConfig`, `ProfileError`, `DNSError`, `DNSServerError`, `Crypto`, `Operation`, `Other(anyhow::Error)` |
+| Core public API (`clash-lib/src/lib.rs`) | `clash_lib::Error` (`thiserror::Error`) & `clash_lib::Result<T>` | Typed errors callers can match on: `Io`, `InvalidConfig`, `ProfileError`, `DNSError`, `DNSServerError`, `Crypto`, `Operation`, `IpNet` (`#[from] ipnet::AddrParseError`), `Other(anyhow::Error)` |
 | Sub-domain libraries | Domain `thiserror` enums | `watfaq_dns::DNSError` (`clash-dns/src/handler.rs`), `clash_lib::proxy::ProxyError` (`clash-lib/src/proxy/mod.rs`) |
 | Data plane (`ProxyStream`, `InboundDatagram`, `OutboundDatagram`, transports) | `std::io::Error` | Integrates directly with Tokio `AsyncRead` / `AsyncWrite` and `futures::Sink`, while preserving `io::ErrorKind` |
 | Application & internal glue (`clash-bin/src/main.rs`, DNS resolver internals, provider parsers) | `anyhow::Result<T>` | Rapid error propagation with rich `.context(...)` / `.with_context(...)` chains when callers only display or log the failure |
@@ -21,9 +21,8 @@ Choose the error representation based on the boundary you are implementing:
 
 A proxy continuously processes untrusted bytes from local clients, remote servers, DNS upstreams, remote providers, and REST API requests.
 
-- **Avoid `.unwrap()` and `.expect()` on runtime paths**—especially when parsing packets, decoding protocol headers, reading configs, or performing filesystem/network I/O.
-- Propagate recoverable errors with `?`, `ok_or_else`, or explicit `match`.
-- Reserve `expect("...")` only for true programmer invariants that cannot be triggered by external input (and document why the invariant holds in the message), or in `#[cfg(test)]`.
+- **Avoid `.unwrap()` and `.expect()` everywhere**—on runtime paths (parsing packets, decoding protocol headers, reading configs, filesystem/network I/O) **and in `#[cfg(test)]` tests**.
+- Propagate recoverable errors with `?`, `ok_or_else`, or explicit `match`. In tests, return `Result` (e.g. `Result<(), Box<dyn std::error::Error>>` or `anyhow::Result<()>`) and use `?` instead of `.unwrap()` / `.expect()`.
 - Watch out for mutex poisoning (`.lock().unwrap()`): prefer `tokio::sync` locks when holding across `.await`, or handle lock acquisition carefully if a panicking thread could poison shared state.
 
 ### 2. Preserve Error Kinds and Source Chains
@@ -82,13 +81,13 @@ Configuration reloads (`PUT /configs`) must never leave the core half-configured
 
 ### 6. Boundary Rules: REST API and FFI
 
-- **REST API**: Return structured JSON (`{"message": "..."}`) with accurate status codes (for example, `400 Bad Request` for invalid config payloads, `409 Conflict` for disallowed operations such as `POST /restart` in `--service-mode`, `500 Internal Server Error` for internal failures). Never expose sensitive secrets or raw panics in response bodies.
+- **REST API**: Return structured JSON (`{"message": "..."}`) with accurate status codes (for example, `400 Bad Request` for invalid config payloads, `404 Not Found` when `POST /restart` or `POST /upgrade` is called in an embedded host, `409 Conflict` for `POST /upgrade` while an upgrade is already in progress, `500 Internal Server Error` for internal failures). Note that `POST /restart` currently returns a plain-text `409 Conflict` (`"an upgrade is in progress"`) when an upgrade holds the executable lock. Never expose sensitive secrets or raw panics in response bodies.
 - **FFI (`clash-ffi`)**: Check incoming pointers for null before dereferencing, convert `Result` errors into explicit C strings or integer status codes, and avoid panicking anywhere inside `extern "C"` functions (unwinding across FFI is undefined behavior).
 
 ## Review Checklist
 
 - [ ] Library and protocol APIs use `thiserror` or `std::io::Error` with meaningful variants / `ErrorKind`, rather than ad-hoc strings.
 - [ ] `anyhow` errors attach actionable context via `.context(...)` / `.with_context(...)` and format chains with `{e:#}` at user-facing boundaries.
-- [ ] No new `.unwrap()` / `.expect()` can be triggered by network peers, config files, or API payloads.
+- [ ] No new `.unwrap()` / `.expect()` in production code or tests (tests return `Result` and use `?`).
 - [ ] Each error is logged once at the appropriate boundary and severity (`trace`/`debug` for peer noise, `warn` for transient failures, `error` for actionable failures).
 - [ ] Failure during config reload or provider refresh leaves the previously working state intact.

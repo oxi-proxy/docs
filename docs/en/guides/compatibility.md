@@ -50,10 +50,11 @@ By default, ClashRS confines **all configuration-supplied paths** to the working
 - Provider files and local caches (`proxy-providers`, `rule-providers`, `inbound-providers`)
 - TLS certificates and keys (`tls-cert`, `tls-key`, `certificate`, `private-key`, `ca-cert`)
 - Dashboard directory (`external-ui`)
+- WebAssembly plugin files (`plugins.<name>.path`)
 - Explicit profile paths submitted via `PUT /configs`
 
 !!! tip "Startup profile outside `-d`"
-    Outside `--service-mode`, you may pass a startup profile outside `-d` via `-c` / `-f`. Subsequent `PUT /configs` reloads with an empty `path` and `payload` keep that startup file.
+    You may still pass a startup profile outside `-d` via `-c` / `-f`. Subsequent `PUT /configs` reloads with an empty `path` and `payload` keep that startup file.
 
 ### Allowing Extra Directories (`SAFE_PATHS`)
 
@@ -75,20 +76,7 @@ clash-rs -d C:\clash -c config.yaml
 
 ### Disabling Safe Paths (`SKIP_SAFE_PATH_CHECK`)
 
-To opt out of safe-path checking outside `--service-mode`, set `SKIP_SAFE_PATH_CHECK` to `1`, `t`, `T`, `true`, `TRUE`, or `True`. Both `SAFE_PATHS` and `SKIP_SAFE_PATH_CHECK` are read once at startup.
-
----
-
-## Service Mode (`--service-mode`)
-
-Designed for privileged background services (such as Clash Verge Service):
-
-- Requires `--directory` (`-d`).
-- Forbids `--log-file` (`-l`).
-- Unless `--test-config` is passed, requires non-empty `--controller-ipc` (and non-empty `--controller-pipe-sddl` / `LISTEN_NAMEDPIPE_SDDL` on Windows).
-- Automatically enables `--compatibility`.
-- **Ignores `SAFE_PATHS` and `SKIP_SAFE_PATH_CHECK`**—all config files and assets must live under `-d`.
-- Forbids `fd://` TUN devices, custom Naive `cronet-lib-path`, and `POST /restart` (returns `409 Conflict`).
+To opt out of safe-path checking, set `SKIP_SAFE_PATH_CHECK` to `1`, `t`, `T`, `true`, `TRUE`, or `True`. Both `SAFE_PATHS` and `SKIP_SAFE_PATH_CHECK` are read once at startup.
 
 ---
 
@@ -98,13 +86,16 @@ Designed for privileged background services (such as Clash Verge Service):
 | --- | --- |
 | `fwmark` | Use `routing-mark` |
 | `tun.inet4-address` / `tun.inet6-address` | Use `tun.gateway` / `tun.gateway-v6` |
-| `tun.auto-redirect: true` (Linux) | Rejected on Linux; use `auto-route: true` with `so-mark` & `route-table` |
+| `tun.auto-redirect: true` (Linux) | Rejected when `tun.enable: true`; use `auto-route: true` (default) with `so-mark` & `route-table` |
 | `dns.enhanced-mode: redir-host` | Not supported (no-op); use `fake-ip` or `normal` |
 | `dns.nameserver: ["system"]` | Not supported (skipped); specify concrete IPs or DoH/DoT URLs |
-| `dns.nameserver-policy` list values | Must be a single upstream string per domain |
+| `dns.nameserver-policy` | **Supported** (single upstream or list, comma-separated domains, `rule-set:` keys, evaluated in config order) |
+| `hosts` list values | **Supported** (single IP or list of IPs) |
+| `mmdb` (`geoip.metadb`) | **Supported** (both MaxMind `geoip2::Country` and Mihomo `geoip.metadb`, including service tags) |
 | `proxies[].type: http / snell / ssr` | Not supported (parse error) |
-| `hysteria2` without `skip-cert-verify` | Must explicitly specify `skip-cert-verify: false` or `true` |
+| `hysteria2` (`skip-cert-verify`, `up`/`down`) | `skip-cert-verify` is optional (defaults to `false`); `up`/`down` accept Mihomo bandwidth strings (`"50 Mbps"`, etc.) and negotiate Brutal congestion control when `up > 0` and the server returns a fixed `Hysteria-CC-RX` value (including `0`); otherwise keeps BBR |
 | `vmess` without `cipher` | Explicitly set `cipher: auto` (or concrete cipher) |
+| `http` provider `header` | **Supported** on `proxy-providers`, `rule-providers`, and `inbound-providers` |
 | `proxy-groups` `filter` / `include-all` | Not implemented |
-| `rules`: `FINAL`, `SUB-RULE`, `IP-ASN`, `UID` | Not supported (use `MATCH` instead of `FINAL`) |
+| `rules`: `FINAL`, `SUB-RULE`, `UID` | Not supported (use `MATCH` instead of `FINAL`); `IP-ASN` is supported with `asn-mmdb` |
 | `rule-providers` `format: mrs` | Supported for `domain` and `ipcidr` (`classical` unsupported) |

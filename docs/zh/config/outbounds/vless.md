@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `name`、`server`、`port`、`connect-via` | `dialer-proxy` | 通用字段 | 是（`connect-via` 可选） | — | 标准出站选项。 |
 | `uuid` | — | `string` | 是 | — | 标准 UUID。 |
-| `udp` | — | `bool` | 否 | `true` | 是否启用 UDP 转发。 |
+| `udp` | — | `bool` | 否 | `true` | 是否启用 UDP 转发（按目标地址维护关联，每个客户端套接字最多 256 个目标）。 |
 | `tls` | — | `bool` | 否 | `false` | 是否启用普通 TLS（若同时设置了 `reality-opts`，则走 REALITY）。 |
 | `skip-cert-verify` | — | `bool` | 否 | `false` | 是否跳过证书校验。 |
 | `server-name` | `servername` | `string` | 否 | `ws-opts.headers.Host` → `xhttp-opts.host` → `server`（REALITY 回退至 `server`） | TLS / REALITY SNI。 |
@@ -21,7 +21,7 @@
 | `h2-opts` | — | [`H2Opt`](../types.md#h2-opts) | `network: h2` 时必填 | 无 | HTTP/2 配置。 |
 | `grpc-opts` | — | [`GrpcOpt`](../types.md#grpc-opts) | `network: grpc` 时必填 | 无 | gRPC 配置。 |
 | `xhttp-opts` | `splithttp-opts` | [`XhttpOpt`](../types.md#xhttp-opts) | `xhttp`/`splithttp` 时可选 | 默认 `XhttpOpt` | XHTTP / SplitHTTP 配置。 |
-| `reality-opts` | — | [`RealityOpt`](../types.md#reality-opts) | 否 | 无 | 启用 TLS REALITY（`public-key`、`short-id`）。 |
+| `reality-opts` | — | [`RealityOpt`](../types.md#reality-opts) | 否 | 无 | 启用 TLS REALITY（`public-key` 必填，`short-id` 可选，默认 `""`）。 |
 | `flow` | — | `string` | 否 | 无 | 仅识别 `"xtls-rprx-vision"`（仅对 TCP 流生效，UDP 不启用 Vision）。 |
 | `client-fingerprint` | — | `string` | 否 | 无 | **尚未实现**（uTLS）：允许解析但运行时忽略并打印警告。 |
 | `tls-cert`、`tls-key` | — | `string` | 否 | 无 | 成对的 mTLS 证书与私钥（仅非 REALITY 普通 TLS 生效）。 |

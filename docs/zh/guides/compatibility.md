@@ -50,10 +50,11 @@ ClashRS 可直接作为 Mihomo 的替代内核用于 Clash Verge 等启动器，
 - Provider 本地文件与缓存（`proxy-providers`、`rule-providers`、`inbound-providers`）
 - TLS 证书与私钥（`tls-cert`、`tls-key`、`certificate`、`private-key`、`ca-cert`）
 - 外部面板目录（`external-ui`）
+- WebAssembly 插件文件（`plugins.<name>.path`）
 - 通过 `PUT /configs` 传入的显式配置文件路径
 
 !!! tip "启动配置位于 `-d` 之外"
-    在非 `--service-mode` 模式下，启动时仍允许通过 `-c` / `-f` 指定工作目录之外的配置文件；后续向 `PUT /configs` 发送空的 `path` 与 `payload` 重载时，会继续沿用该启动配置路径。
+    启动时仍允许通过 `-c` / `-f` 指定工作目录之外的配置文件；后续向 `PUT /configs` 发送空的 `path` 与 `payload` 重载时，会继续沿用该启动配置路径。
 
 ### 允许额外根目录（`SAFE_PATHS`）
 
@@ -75,20 +76,7 @@ clash-rs -d C:\clash -c config.yaml
 
 ### 跳过安全路径检查（`SKIP_SAFE_PATH_CHECK`）
 
-在非 `--service-mode` 模式下，将 `SKIP_SAFE_PATH_CHECK` 设为 `1`、`t`、`T`、`true`、`TRUE` 或 `True` 可关闭检查。`SAFE_PATHS` 与 `SKIP_SAFE_PATH_CHECK` 均仅在启动时读取一次。
-
----
-
-## 服务受限模式（`--service-mode`）
-
-面向高权限后台服务（如 Clash Verge Service）：
-
-- 必须指定 `--directory`（`-d`）；
-- 禁止使用 `--log-file`（`-l`）；
-- 除 `-t` 校验外，必须指定非空 `--controller-ipc`（Windows 上还必须提供非空 `--controller-pipe-sddl` / `LISTEN_NAMEDPIPE_SDDL`）；
-- 自动开启 `--compatibility`；
-- **强制忽略 `SAFE_PATHS` 与 `SKIP_SAFE_PATH_CHECK`**——所有配置文件与资源都必须置于 `-d` 内部；
-- 禁止 `fd://` TUN、禁止 Naive 自定义 `cronet-lib-path`，并拒绝 `POST /restart`（返回 `409 Conflict`）。
+将 `SKIP_SAFE_PATH_CHECK` 设为 `1`、`t`、`T`、`true`、`TRUE` 或 `True` 可关闭安全路径检查。`SAFE_PATHS` 与 `SKIP_SAFE_PATH_CHECK` 均仅在启动时读取一次。
 
 ---
 
@@ -98,13 +86,16 @@ clash-rs -d C:\clash -c config.yaml
 | --- | --- |
 | `fwmark` | 请使用 `routing-mark` |
 | `tun.inet4-address` / `tun.inet6-address` | 请使用 `tun.gateway` / `tun.gateway-v6` |
-| `tun.auto-redirect: true`（Linux） | Linux 下报错拒绝；请使用 `auto-route: true` 配合 `so-mark` 与 `route-table` |
+| `tun.auto-redirect: true`（Linux） | 当 `tun.enable: true` 时报错拒绝；请使用 `auto-route: true`（默认）配合 `so-mark` 与 `route-table` |
 | `dns.enhanced-mode: redir-host` | 不支持（无操作）；请改用 `fake-ip` 或 `normal` |
 | `dns.nameserver: ["system"]` | 不支持（跳过）；请填写具体 IP 或 DoH/DoT 地址 |
-| `dns.nameserver-policy` 列表值 | 每个域名仅接受单个上游字符串 |
+| `dns.nameserver-policy` | **已支持**（支持单个上游或上游列表、逗号分隔多域名、`rule-set:` 键，按配置顺序匹配） |
+| `hosts` 列表值 | **已支持**（支持单个 IP 或 IP 列表） |
+| `mmdb`（`geoip.metadb`） | **已支持**（同时兼容 MaxMind `geoip2::Country` 与 Mihomo `geoip.metadb`，含服务标签） |
 | `proxies[].type: http / snell / ssr` | 不支持（YAML 解析报错） |
-| `hysteria2` 省略 `skip-cert-verify` | 必须显式填写 `skip-cert-verify: false` 或 `true` |
+| `hysteria2`（`skip-cert-verify`、`up`/`down`） | `skip-cert-verify` 可选（默认 `false`）；`up`/`down` 支持 Mihomo 带宽字符串（如 `"50 Mbps"`），当 `up > 0` 且服务端返回固定数值的 `Hysteria-CC-RX`（含 `0`）时协商启用 Brutal 拥塞控制，否则保持 BBR |
 | `vmess` 省略 `cipher` | 需显式指定 `cipher: auto`（或具体算法） |
+| `http` Provider 的 `header` | **已支持**，适用于 `proxy-providers`、`rule-providers` 与 `inbound-providers` |
 | `proxy-groups` 的 `filter` / `include-all` | 未实现 |
-| 规则 `FINAL`、`SUB-RULE`、`IP-ASN`、`UID` | 不支持（`FINAL` 请改用 `MATCH`） |
+| 规则 `FINAL`、`SUB-RULE`、`UID` | 不支持（`FINAL` 请改用 `MATCH`）；`IP-ASN` 已支持（配合 `asn-mmdb`） |
 | `rule-providers` 的 `format: mrs` | 支持 `domain` 与 `ipcidr`（`classical` 不支持） |

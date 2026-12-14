@@ -2,7 +2,9 @@
 
 Powered by Wind + Chromium Cronet, supporting HTTP/2 and QUIC transports with optional UDP over TCP (UoT v2).
 
-- **Feature**: `naive` (**not** enabled in `default` or `standard` builds). To compile with a prebuilt static Cronet binary on supported platforms:
+Most [official v0.12.2 release targets](https://github.com/oxi-proxy/clash-rs/blob/b47089bd0808f1ebc9fc716d3a7cae253751a598/.github/target.toml) include Naive and statically link Cronet via `naive-static,naive-download`. The exceptions are `armv7-unknown-linux-gnueabi`, `mips-unknown-linux-musl`, `i686-pc-windows-msvc` (including `static-crt`), and `x86_64-unknown-freebsd`.
+
+Cargo’s `default` and `standard` feature sets omit `naive`. On supported targets, the following command downloads and statically links Cronet.
 
 ```bash
 cargo build --locked --release -p clash-rs --features naive-static,naive-download
@@ -21,7 +23,7 @@ cargo build --locked --release -p clash-rs --features naive-static,naive-downloa
 | `congestion-controller` | `"default"` \| `"bbr"` \| `"bbrv2"` \| `"cubic"` \| `"reno"` | No | `"default"` | Congestion controller. |
 | `request-timeout` | `u64` (ms) | No | `10000` | Request timeout (must be `> 0`). |
 | `ca-cert` | `string` | No | `None` | Custom root/server PEM certificate (file path or inline PEM; **inline PEM only** inside `proxy-providers`). |
-| `cronet-lib-path` | `string` | No | `None` | Path or library name of a shared `libcronet` (for dynamic builds). **Main config only** (rejected in `proxy-providers` and `--service-mode`). All Naive proxies share the first library loaded in the process; restart ClashRS to change it. |
+| `cronet-lib-path` | `string` | No | `None` | Path or library name of a shared `libcronet` (for dynamic builds). **Main config only** (rejected in `proxy-providers`, checked by `SafePaths`). All Naive proxies share the first library loaded in the process; restart ClashRS to change it. |
 | `skip-cert-verify` | `bool` | No | `false` | **Setting `true` is rejected with an error.** Trust self-signed certificates via `ca-cert` instead. |
 | `sni` | `string` | No | `None` | **If set, must match `server` case-insensitively** or config validation fails. |
 

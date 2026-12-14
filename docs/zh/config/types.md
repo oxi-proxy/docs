@@ -33,6 +33,30 @@
 
 `host:port` 格式的目标地址（如 `example.com:443`、`192.0.2.53:53`、`[2001:db8::1]:443`），端口不能为 `0`。用于 `tunnels`、`listeners`（`type: tunnel`）以及 `/providers/rules/{name}/match` API。
 
+### `OneOrMany` { #oneormany }
+
+同时接受单个字符串或字符串列表。用于顶层 `hosts`（单个 IP 或 IP 列表）以及 `dns.nameserver-policy`（单个上游或上游列表）。
+
+## 带宽（`Bandwidth`） { #bandwidth }
+
+用于 Hysteria2 的 `up` 与 `down` 带宽限制，内部以字节/秒（`u64`）存储。
+
+支持以下写法：
+
+- **裸整数或纯数字字符串**：按 **Mbps** 解析（例如 `50` 或 `"50"` → 50 Mbps = `6,250,000` B/s）。
+- **带单位速率字符串** `<数字>[可选空格]<单位>`：`<单位>` 为 `<前缀>bps`（比特/秒）或 `<前缀>Bps`（字节/秒），**区分大小写**，支持 SI 十进制前缀 `""`、`K`（10³）、`M`（10⁶）、`G`（10⁹）、`T`（10¹²）。
+
+| 示例 | 含义 | 内部值（B/s） |
+| --- | --- | --- |
+| `50` / `"50"` | 50 Mbps | `6,250,000` |
+| `"50 Mbps"` / `"50Mbps"` | 50 Mbps | `6,250,000` |
+| `"5 MBps"` | 5 MB/s | `5,000,000` |
+| `"800 Kbps"` | 800 kbps | `100,000` |
+| `"1 Gbps"` | 1 Gbps | `125,000,000` |
+| `"7 Bps"` | 7 B/s | `7` |
+
+小写单位（如 `"50 mbps"`）或缺少 `bps`/`Bps` 的写法（如 `"50 M"`）均会解析失败。
+
 ## TLS 证书与私钥（`tls-cert` / `tls-key` / `certificate` / `private-key`） { #tls-certificates }
 
 凡接受 PEM 证书或私钥的配置项（出站 mTLS 的 `tls-cert`/`tls-key`、入站 `anytls`/`hysteria2` 的 `certificate`/`private-key`、`naive` 的 `ca-cert`），均支持两种写法：
@@ -103,4 +127,4 @@ tls-key: |
 | YAML 键名 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `public-key` | `string` | 是 | URL-safe 无填充 Base64 编码的 32 字节 X25519 公钥。 |
-| `short-id` | `string` | 是 | 十六进制 Short ID（可为空字符串 `""`）。 |
+| `short-id` | `string` | 否 | 可选十六进制 Short ID（省略或设为 `null` 时默认为空字符串 `""`）。 |

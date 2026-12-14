@@ -141,7 +141,7 @@ tokio::spawn(async move {
 当需要在接收数据与等待通道容量之间做 `select!` 时：
 
 - **使用 `tokio::sync::mpsc::Sender`**：先等待取消安全的 `tx.reserve().await` 获取 `Permit`，随后用 `permit.send(item)` 同步投递。即便在等待期间被取消，`Permit` 被丢弃只会归还槽位，不会丢失业务消息。
-- **基于 `mpsc::Sender` 实现 `futures::Sink`**：使用 `tokio_util::sync::PollSender`，这也是 ClashRS 在 `clash-lib/src/proxy/naive/datagram.rs` 与 `clash-lib/src/proxy/tailscale/datagram.rs` 中采用的方式。`PollSender` 在 `poll_ready` 阶段完成容量预留，避免 `start_send` 阻塞或丢包。
+- **基于 `mpsc::Sender` 实现 `futures::Sink`**：使用 `tokio_util::sync::PollSender`，这也是 ClashRS 在共享的 `ChannelDatagram` 适配器（`clash-lib/src/proxy/datagram/channel.rs`，供 `naive` 与 `tailscale` UDP 数据报共用）以及 `clash-lib/src/proxy/plugin/io.rs`、`clash-lib/src/proxy/wg/stack/tcp.rs` 中采用的方式。`PollSender` 在 `poll_ready` 阶段完成容量预留，避免 `start_send` 阻塞或丢包。
 
 ### 5. 留意 `select!` 分支体内的阻塞权衡
 

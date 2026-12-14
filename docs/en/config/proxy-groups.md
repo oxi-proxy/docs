@@ -10,6 +10,12 @@ Proxy groups combine individual outbound proxies and [`proxy-providers`](provide
 - A built-in **`GLOBAL`** group (`type: select`, `udp: true`) is created automatically containing all static proxies, groups, and `proxy-providers`.
 - `interval` on `url-test`, `fallback`, and `load-balance` accepts either an integer or numeric string (seconds); `0` disables automatic periodic checks.
 
+### Health-Check & Selection Lifecycle
+
+- **Name-based tracking**: `select` and `url-test` track their chosen node **by name**, preserving the selection across provider refreshes and node reordering.
+- **Lazy checks & backoff**: For `url-test`, `load-balance`, and `smart` with `lazy: true`, dialing marks the provider as recently used (`last_touch`) rather than starting a health check immediately; the initial and subsequent checks still run on the periodic timer tick (up to nearly one full `interval` later). Dead-proxy backoff is tracked per proxy.
+- **Clean reload cancellation**: Background health-check loops and `smart` stats persistence tasks cancel cleanly on config reload.
+
 !!! note "Unsupported Mihomo Proxy Group Keys"
     `filter`, `exclude-filter`, `exclude-type`, `hidden`, `include-all`, `include-all-proxies`, `include-all-providers`, `disable-udp`, `expected-status`, `timeout`, `max-failed-times`, `interface-name`, and `routing-mark` are not defined on proxy groups in ClashRS (silently ignored unless `--strict-config` is used).
 
@@ -72,7 +78,7 @@ Selects the first alive proxy in list order; falls back to the first proxy if al
 
 ### 4. `load-balance`
 
-Distributes connections across alive proxies.
+Distributes connections across alive proxies. Reports `support_udp() == true` whenever **any** member proxy supports UDP—note that `connect_datagram()` still selects a member using the configured strategy without filtering out non-UDP proxies (e.g. `ssh`), so ensure all members support UDP if the group carries UDP traffic.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -82,15 +88,20 @@ Distributes connections across alive proxies.
 | `lazy` | `bool` | No | `false` | Defer checks until traffic arrives. |
 | `strategy` | `"consistent-hashing"` \| `"round-robin"` \| `"sticky-session"` | No | `"consistent-hashing"` | Distribution strategy. |
 
-!!! note "Current Runtime Caveats"
-    - Although all three `strategy` values are parsed, the current outbound manager instantiation always applies the default **`consistent-hashing`** strategy (Murmur3 + jump hash by eTLD+1 domain or destination IP).
-    - `load-balance` currently reports `support_udp() == false`.
+All three `strategy` modes are active at runtime:
+
+- **`consistent-hashing`**: Murmur3 + jump hash by eTLD+1 domain or destination IP; tries up to 5 slots to find an alive proxy, then falls back to the first alive proxy or the hashed slot.
+- **`round-robin`**: Atomic counter cycling across alive proxies.
+- **`sticky-session`**: Murmur3 + jump hash by `<src_ip>-<dst_etld1_or_ip>` backed by a 1024-entry, 10-minute TTL LRU cache keyed by proxy **name** (survives provider reordering).
 
 ---
 
 ### 5. `relay`
 
 Chains proxies in order (`proxies[0] -> proxies[1] -> ... -> destination`) for multi-hop TCP and UDP forwarding.
+
+- **First hop (`hop 0`)**: Dials directly with its own dialer, so `hysteria2` and WebAssembly `plugin` outbounds work as the first hop (though not as later hops).
+- **UDP forwarding**: `DIRECT`, Shadowsocks, and **SOCKS5** can forward UDP datagrams through the previous hop.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -104,7 +115,7 @@ Chains proxies in order (`proxies[0] -> proxies[1] -> ... -> destination`) for m
 
 ### 6. `smart`
 
-Adaptive scoring group that ranks proxies using historical latency, success rate, trend, stability, packet loss, RTT, and failure penalties. Supports exponential-backoff retries on TCP (100 ms up to 5 s); UDP selects the top-ranked node directly. Statistics persist every 30 seconds when `profile.store-smart-stats: true`.
+Adaptive scoring group that ranks proxies using historical latency, success rate, trend, stability, packet loss, RTT, and failure penalties. Supports exponential-backoff retries on TCP (100 ms up to 5 s); UDP selects the top-ranked node directly. `profile.store-smart-stats` (default `true`) is strictly honored on both load and save: a background task exports stats into the cache every 30 seconds, and config reload / graceful shutdown flushes whatever has already been exported to the cache (updates collected after the last 30-second export are not re-exported first and may be absent after restart).
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |

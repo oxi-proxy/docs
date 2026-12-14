@@ -2,7 +2,7 @@
 
 - **编译特性**：`ssh`（默认 `standard` 构建已启用）。
 - **UDP**：不支持（`false`）。
-- **`connect-via`**：支持 TCP 前置代理。
+- 使用 **`connect-via`** 可经前置代理建立到 SSH 服务器的 TCP 连接。
 
 ## 字段
 

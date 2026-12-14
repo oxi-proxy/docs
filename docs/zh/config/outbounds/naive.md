@@ -2,7 +2,9 @@
 
 基于 Wind + Chromium Cronet，支持 HTTP/2 与 QUIC 传输及可选 UDP over TCP（UoT v2）。
 
-- **编译特性**：`naive`（**默认与 `standard` 构建均未启用**）。在受支持平台上可直接拉取静态 Cronet 编译：
+v0.12.2 的多数[官方发布目标](https://github.com/oxi-proxy/clash-rs/blob/b47089bd0808f1ebc9fc716d3a7cae253751a598/.github/target.toml)通过 `naive-static,naive-download` 启用 Naive 并静态链接 Cronet。未启用的目标为 `armv7-unknown-linux-gnueabi`、`mips-unknown-linux-musl`、`i686-pc-windows-msvc`（含 `static-crt`）和 `x86_64-unknown-freebsd`。
+
+Cargo 的 `default` 和 `standard` 特性集均不包含 `naive`。在支持的平台上从源码构建时，可用以下命令下载并静态链接 Cronet。
 
 ```bash
 cargo build --locked --release -p clash-rs --features naive-static,naive-download
@@ -21,7 +23,7 @@ cargo build --locked --release -p clash-rs --features naive-static,naive-downloa
 | `congestion-controller` | `"default"` \| `"bbr"` \| `"bbrv2"` \| `"cubic"` \| `"reno"` | 否 | `"default"` | 拥塞控制算法。 |
 | `request-timeout` | `u64`（毫秒） | 否 | `10000` | 请求超时（必须 `> 0`）。 |
 | `ca-cert` | `string` | 否 | 无 | 自定义 CA / 自签 PEM 证书（文件路径或内联 PEM；在 `proxy-providers` 中**仅允许内联 PEM**）。 |
-| `cronet-lib-path` | `string` | 否 | 无 | 动态链接构建时指定 `libcronet` 共享库路径或库名。**仅允许在主配置中设置**（`proxy-providers` 与 `--service-mode` 中禁止）；整个进程内所有 Naive 节点共用首次加载的库，修改后需重启进程。 |
+| `cronet-lib-path` | `string` | 否 | 无 | 动态链接构建时指定 `libcronet` 共享库路径或库名。**仅允许在主配置中设置**（`proxy-providers` 中禁止，并受 `SafePaths` 校验）；整个进程内所有 Naive 节点共用首次加载的库，修改后需重启进程。 |
 | `skip-cert-verify` | `bool` | 否 | `false` | **设为 `true` 会直接报错拒绝**；自签证书请使用 `ca-cert`。 |
 | `sni` | `string` | 否 | 无 | **若显式设置，必须忽略大小写等于 `server` 主机名**，否则校验报错。 |
 

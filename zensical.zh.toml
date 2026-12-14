@@ -42,6 +42,7 @@ nav = [
       { "SSH" = "config/outbounds/ssh.md" },
       { "Tailscale" = "config/outbounds/tailscale.md" },
       { "Tor" = "config/outbounds/tor.md" },
+      { "WebAssembly 插件" = "config/outbounds/plugin.md" },
     ] },
     { "代理组" = "config/proxy-groups.md" },
     { "路由规则" = "config/rules.md" },

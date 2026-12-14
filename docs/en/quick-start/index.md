@@ -16,7 +16,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
     ```
 
     !!! note "Windows TUN requirement"
-        To use TUN on Windows with a standard build, place the architecture-matching [`wintun.dll`](https://wintun.net/) in the same directory as `clash-rs.exe` and run as Administrator. Alternatively, build with `--features wintun-embed` (Windows MSVC) to embed Wintun inside the executable.
+        Run `clash-rs.exe` as Administrator to use TUN on Windows. On Windows MSVC (`x86`, `x64`, `ARM64`), Wintun is **embedded automatically** in TUN builds—no external DLL is needed. Non-MSVC Windows builds load an architecture-matching [`wintun.dll`](https://wintun.net/) placed in the same directory as `clash-rs.exe`.
 
 === "Docker"
 
@@ -33,7 +33,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
       -d /etc/clash -c config.yaml
     ```
 
-    If you enable TUN inside Docker on Linux, also pass `--cap-add NET_ADMIN --device /dev/net/tun`.
+    The distroless Debian 13 image defaults to `CMD ["-d", "/root/.config/clash/"]` and bundles `/usr/bin/yq`. If you enable TUN inside Docker on Linux, also pass `--cap-add NET_ADMIN --device /dev/net/tun`.
 
 === "Build from Source"
 
@@ -42,7 +42,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
     - Rust toolchain (Edition 2024)
     - `cmake` (3.29 or newer)
     - `libclang` (LLVM)
-    - `protoc` (Protocol Buffers compiler for GeoData code generation)
+    - Node.js / `npm` (required when building with the default `dashboard` feature; pass `--no-default-features --features standard` to build without Node.js)
     - `nasm` (Windows only)
 
     ### Compile
@@ -51,10 +51,10 @@ This guide helps you install ClashRS, write a minimal working configuration, and
     git clone https://github.com/oxi-proxy/clash-rs.git
     cd clash-rs
 
-    # Standard release build (default features: standard, aws-lc-rs, dashboard)
+    # Standard release build (default features: standard, dashboard)
     cargo build --release
 
-    # Plus build (includes Tor / onion support)
+    # Plus build (includes Tor / onion and WebAssembly outbound plugins)
     cargo build --release --features plus
 
     # Build with static Naive/Cronet support
@@ -65,11 +65,12 @@ This guide helps you install ClashRS, write a minimal working configuration, and
 
 | Feature | Included Capabilities |
 | --- | --- |
-| `default` (`clash-bin`) | `standard`, `aws-lc-rs`, `dashboard` |
+| `default` (`clash-bin`) | `standard`, `dashboard` (`aws-lc-rs` is unconditionally the sole crypto backend) |
 | `standard` | `shadowsocks`, `tuic`, `ssh`, `shadowquic`, `wireguard`, `tailscale`, `zero_copy`, `tproxy`, `tun`, `redir`, `mcp` |
-| `plus` | Everything in `standard` plus `onion` (Tor) |
-| `naive` / `naive-static` / `naive-download` | Naive outbound (Cronet-based); **not** enabled by default |
-| `wintun-embed` | Embeds `wintun.dll` in Windows MSVC builds |
+| `plus` | Everything in `standard` plus `onion` (Tor) and `plugin` (WebAssembly outbound plugins) |
+| `plugin` | WebAssembly outbound protocol plugins via Wasmtime |
+| `perf` | Everything in `plus` plus `jemallocator` (`jemallocator` is automatically skipped on Windows MSVC) |
+| `naive` / `naive-static` / `naive-download` | Most [official binaries](../config/outbounds/naive.md) include Naive with static Cronet. Cargo’s default features omit Naive. |
 | `telemetry` | OpenTelemetry / Jaeger tracing export |
 
 ## Minimal Configuration
@@ -105,7 +106,7 @@ rules:
 ```
 
 !!! tip "Auto-generated bootstrap config"
-    Outside `--service-mode`, if the specified config file does not exist, ClashRS automatically creates a starter file containing `port: 7890`.
+    If the specified config file does not exist during normal startup, ClashRS automatically creates a starter file containing `port: 7890`. Note that `-t` / `--test-config` does **not** create a starter file and fails with exit code `1` if the config file is missing.
 
 ## Validate and Run
 

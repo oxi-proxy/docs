@@ -46,7 +46,7 @@ Every entry in `listeners` shares these base fields:
 | `type` | `string` | Yes | — | Inbound type from the table above. |
 | `listen` | [`BindAddress`](../types.md#bindaddress) | Yes | — | Listen IP (`*`, `localhost`, `::`, `[::]`, or IP literal). |
 | `port` | `u16` | Yes | — | Listen port (integer). |
-| `allow-lan` | `bool` | No | `false` | Allow connections from non-local addresses (currently not enforced on `tunnel` and `tproxy`). |
+| `allow-lan` | `bool` | No | Unset (follows top-level `allow-lan`) | Allow connections from non-local addresses (`Option<bool>`). Enforced uniformly across **all** inbound types (`http`, `socks`, `mixed`, `redir`, `tproxy`, `tunnel`, `shadowsocks`, `anytls`, `hysteria2`). |
 | `fw-mark` | [`SocketMark`](../types.md#socketmark) | No | `None` | Linux/Android `SO_MARK` propagated to `Session.so_mark`. |
 
 ```yaml
@@ -58,8 +58,12 @@ listeners:
     allow-lan: false
 ```
 
+!!! note "Uniform `allow-lan` Enforcement & Live Updates"
+    - When `allow-lan` is `false`, a listener accepts connections only from loopback or any local interface address of the host (local addresses are cached for 5 seconds; IPv6 link-local addresses are matched with `scope_id`).
+    - Omitting `allow-lan` on a listener inherits the top-level `allow-lan` value dynamically: updating top-level `allow-lan` via `PATCH /configs` takes effect **live without restarting listeners** for every listener that omitted `allow-lan`, while listeners with an explicit `allow-lan: true` or `allow-lan: false` remain fixed.
+
 ### Deduplication & Authentication
 
-- **Precedence**: `listeners` entries are registered first, followed by `tunnels`, and finally top-level port shorthands. Identical entries are deduplicated with a warning (note that `name` is part of equality, so listeners with different names on the same port will conflict at bind time).
+- **Precedence**: `listeners` entries are registered first, followed by `tunnels`, and finally top-level port shorthands. An explicit `listeners[]` entry with the same `name`, `type`, `listen`, and `port` as a top-level port shorthand takes precedence even when it sets its own `allow-lan`. Identical entries are deduplicated with a warning (note that `name` is part of equality, so listeners with different names on the same port will conflict at bind time). Duplicate listeners loaded from `inbound-providers` are ignored rather than overwriting active listeners.
 - **Global `authentication`**: Top-level `authentication: ["user:pass"]` applies to `http`, `socks`, and `mixed` listeners (both shorthand and `listeners[]`). Protocol inbounds (`shadowsocks`, `anytls`, `hysteria2`) use their own `password` / `users` credentials instead.
 - **Hot user updates**: For `shadowsocks`, `anytls`, and `hysteria2`, updating `users` via `inbound-providers` reloads credentials in place without restarting the listening socket. See [Providers](../providers.md#inbound-providers).

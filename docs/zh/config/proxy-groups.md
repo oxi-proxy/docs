@@ -10,6 +10,12 @@
 - 系统会自动创建内置 **`GLOBAL`** 代理组（`type: select`、`udp: true`），包含所有静态节点、代理组与 `proxy-providers`。
 - `url-test`、`fallback` 与 `load-balance` 的 `interval` 同时接受整数或数字字符串（单位秒），`0` 表示禁用自动定时测速。
 
+### 健康检查与节点选择生命周期
+
+- **按节点名跟踪**：`select` 与 `url-test` 均按**节点名称**记录当前选中节点，在 Provider 刷新或节点重新排序后仍保持原选择。
+- **按需测速与退避**：当 `url-test`、`load-balance` 或 `smart` 开启 `lazy: true` 时，建连拨号仅标记 Provider 为近期活跃（更新 `last_touch`），并不会立即发起测速；首次与后续测速仍由周期定时器 tick 触发（距离拨号最多可能接近一个完整 `interval`）。不可用节点的退避状态按节点独立记录。
+- **重载时干净取消**：后台健康检查任务与 `smart` 统计持久化任务会在配置重载时干净中止。
+
 !!! note "未实现的 Mihomo 代理组字段"
     `filter`、`exclude-filter`、`exclude-type`、`hidden`、`include-all`、`include-all-proxies`、`include-all-providers`、`disable-udp`、`expected-status`、`timeout`、`max-failed-times`、`interface-name`、`routing-mark` 在 ClashRS 代理组中未定义（非严格模式下静默忽略）。
 
@@ -72,7 +78,7 @@
 
 ### 4. `load-balance`（负载均衡）
 
-在存活节点间分发连接。
+在存活节点间分发连接。只要**任意**成员节点支持 UDP，`support_udp()` 即返回 `true`；但 `connect_datagram()` 仍会按选路策略从成员中挑选节点而不会过滤不支持 UDP 的节点（例如 `ssh` 会直接报错），因此若该组承载 UDP 流量，请确保所有成员均支持 UDP。
 
 | YAML 键名 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -82,15 +88,20 @@
 | `lazy` | `bool` | 否 | `false` | 延迟检测开关。 |
 | `strategy` | `"consistent-hashing"` \| `"round-robin"` \| `"sticky-session"` | 否 | `"consistent-hashing"` | 分配策略。 |
 
-!!! note "当前运行时实现说明"
-    - 虽然配置解析接受全部三种 `strategy`，当前出站管理器实例化时实际生效的是默认的 **`consistent-hashing`**（基于目标 eTLD+1 域名或目标 IP 的 Murmur3 + Jump Hash）。
-    - `load-balance` 当前运行时不支持 UDP（`support_udp()` 返回 `false`）。
+三种 `strategy` 在运行时均实际生效：
+
+- **`consistent-hashing`**：按目标 eTLD+1 域名或目标 IP 执行 Murmur3 + Jump Hash，最多探测 5 个槽位寻找存活节点，均不可用时回退至首个存活节点或原哈希槽位。
+- **`round-robin`**：通过原子计数器在存活节点间轮询分发。
+- **`sticky-session`**：按 `<src_ip>-<dst_etld1_or_ip>` 执行 Murmur3 + Jump Hash，并配以容量 1024 条、TTL 10 分钟的 LRU 缓存；缓存按节点**名称**记录，在 Provider 重新排序后仍有效。
 
 ---
 
 ### 5. `relay`（链式多跳代理）
 
 将节点按顺序串联转发（`proxies[0] -> proxies[1] -> ... -> 目标`），支持 TCP 与 UDP 链式转发。
+
+- **首跳（`hop 0`）**：直接使用该节点自身的拨号器建连，因此 `hysteria2` 与 WebAssembly `plugin` 出站可作为首跳使用（不可作为后续跳）。
+- **UDP 转发**：`DIRECT`、Shadowsocks 以及 **SOCKS5** 均可经由上一跳转发 UDP 数据报。
 
 | YAML 键名 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -104,7 +115,7 @@
 
 ### 6. `smart`（智能评分选路）
 
-综合历史延迟、成功率、延迟趋势、稳定性、丢包率、RTT 与失败惩罚动态打分选优。TCP 连接支持指数退避重试（100 ms 起，上限 5 s），UDP 直接走最优节点不重试。开启 `profile.store-smart-stats: true` 时每 30 秒持久化统计数据。
+综合历史延迟、成功率、延迟趋势、稳定性、丢包率、RTT 与失败惩罚动态打分选优。TCP 连接支持指数退避重试（100 ms 起，上限 5 s），UDP 直接走最优节点不重试。加载与保存均严格遵循 `profile.store-smart-stats`（默认 `true`）：后台任务每 30 秒将统计数据导出到缓存，配置重载前及进程退出时会立即将缓存中已导出的数据落盘（不会在退出前再次触发导出，因此最后一次 30 秒导出之后的新增统计在重启后可能丢失）。
 
 | YAML 键名 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
