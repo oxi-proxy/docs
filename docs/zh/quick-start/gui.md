@@ -8,11 +8,13 @@ ClashRS 既可以配合桌面图形客户端与基于 [`clash-ffi`](../developme
 
 [Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) 在 Windows、macOS 与 Linux 上均直接支持切换使用 ClashRS 内核。
 
-### Clash Verge
+### Clash Verge Rev（兼容适配分支） { #clash-verge-rev }
 
-ClashRS 已针对 Clash Verge 的配置与 Windows TUN 参数提供兼容支持：
+上游 Clash Verge Rev 尚未原生支持 ClashRS 内核；如需在 Clash Verge Rev 中使用 ClashRS，请使用包含 ClashRS 兼容修改的分支版本：[`Itsusinn/clash-verge-rev`](https://github.com/Itsusinn/clash-verge-rev/releases)。
 
-1. 在 Clash Verge 内核设置中选择 **ClashRS** 内核。
+使用该适配分支时请注意：
+
+1. 在内核设置中选择 **ClashRS** 内核。
 2. 请将配置文件及所有引用的外部文件（GeoData、Provider、证书等）放在工作目录内（或通过 `SAFE_PATHS` 放行额外根目录），因为 ClashRS 默认启用 [安全路径约束](../guides/security.md#safe-paths)。
 3. 在 Windows 上开启 **TUN** 时，无论界面中选择哪种协议栈选项（`system`、`gvisor`、`mixed`），ClashRS 均统一使用内置 Rust 网络协议栈；Windows MSVC 构建会自动内嵌 Wintun（其他 Windows 构建需提供 `wintun.dll`）。
 

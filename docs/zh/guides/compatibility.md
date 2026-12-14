@@ -1,6 +1,6 @@
 # Mihomo 兼容与迁移
 
-ClashRS 可直接作为 Mihomo 的替代内核用于 Clash Verge 等启动器，并以最小改造成本加载大多数现有 Mihomo 配置文件。
+ClashRS 可作为 Mihomo 的替代内核用于支持 ClashRS 的启动器（如 [Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) 或 [Clash Verge Rev 兼容适配分支](../quick-start/gui.md#clash-verge-rev)），并以最小改造成本加载大多数现有 Mihomo 配置文件。
 
 !!! note "安全路径在两种模式下均默认生效"
     无论普通模式还是兼容模式，ClashRS 默认均将配置文件引用的外部路径限定在工作目录（`-d`）以内。关于 `SAFE_PATHS` 与符号链接规则，请参阅 [安全模型与安全路径](security.md#safe-paths)。

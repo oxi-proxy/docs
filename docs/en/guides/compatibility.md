@@ -1,6 +1,6 @@
 # Mihomo Compatibility & Migration
 
-ClashRS can operate as a drop-in replacement for Mihomo in launchers such as Clash Verge and load most existing Mihomo profiles with minimal adjustments.
+ClashRS can operate as a drop-in replacement for Mihomo in ClashRS-compatible launchers (such as [Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) or the [Clash Verge Rev compatible fork](../quick-start/gui.md#clash-verge-rev)) and load most existing Mihomo profiles with minimal adjustments.
 
 !!! note "Safe Paths Apply in Both Modes"
     Both normal and compatibility modes confine configuration-supplied paths to the working directory (`-d`) by default. See [Security Model & Safe Paths](security.md#safe-paths) for `SAFE_PATHS` and symlink rules.

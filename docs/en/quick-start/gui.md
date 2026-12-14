@@ -8,11 +8,13 @@ ClashRS can be driven by desktop GUI launchers, mobile apps built on [`clash-ffi
 
 [Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) supports ClashRS directly as a selectable proxy core on Windows, macOS, and Linux.
 
-### Clash Verge
+### Clash Verge Rev (Compatible Fork) { #clash-verge-rev }
 
-ClashRS supports Mihomo-compatible profiles and TUN settings used by Clash Verge:
+Upstream Clash Verge Rev does not natively support ClashRS yet. To use ClashRS with Clash Verge Rev, download the fork that includes ClashRS compatibility patches: [`Itsusinn/clash-verge-rev`](https://github.com/Itsusinn/clash-verge-rev/releases).
 
-1. Select **ClashRS** as the core in Clash Verge settings.
+When using this fork:
+
+1. Select **ClashRS** as the core in core settings.
 2. Keep configuration files and all referenced assets (GeoData, providers, certificates) inside the working directory (or list extra roots in `SAFE_PATHS`), because ClashRS enforces [Safe Paths](../guides/security.md#safe-paths) by default.
 3. When enabling **TUN** on Windows, all stack choices (`system`, `gvisor`, `mixed`) use the same native ClashRS Rust network stack, and Windows MSVC builds embed Wintun automatically (other Windows builds load `wintun.dll`).
 
