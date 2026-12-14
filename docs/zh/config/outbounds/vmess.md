@@ -14,14 +14,14 @@
 | `uuid` | — | `string` | 是 | — | 标准 UUID。 |
 | `alter-id` | `alterId` | `u16` | 是 | — | 设为 `0` 启用 AEAD。 |
 | `cipher` | — | `string` | 强烈建议显式填写 | `""` | 仅接受 `auto`、`aes-128-gcm`、`chacha20-poly1305` 或 `none`（大小写不敏感）。**若省略，建连时会因空串报 `invalid security`**；`auto` 在 `x86_64`/`aarch64`/`s390x` 上选用 `aes-128-gcm`，其余架构选用 `chacha20-poly1305`。 |
-| `udp` | — | `bool` | 否 | `true` | 是否启用 UDP 转发。 |
+| `udp` | — | `bool` | 否 | `true` | 是否启用 UDP 转发（按目标地址维护关联，每个客户端套接字最多 256 个目标）。 |
 | `tls` | — | `bool` | 否 | `false` | 是否启用 TLS。 |
 | `skip-cert-verify` | — | `bool` | 否 | `false` | 是否跳过 TLS 证书校验。 |
 | `server-name` | `servername` | `string` | 否 | `ws-opts.headers.Host` → `xhttp-opts.host` → `server` | TLS SNI。 |
-| `network` | — | `"ws"` \| `"h2"` \| `"grpc"` \| `"xhttp"` \| `"splithttp"` | 否 | 裸 TCP | 底层传输协议（开启 `tls: true` 时，`ws` 默认 ALPN 为 `["http/1.1"]`，`h2`/`grpc`/`xhttp`/`splithttp` 为 `["h2"]`）。 |
+| `network` | — | `"tcp"` \| `"ws"` \| `"h2"` \| `"grpc"` \| `"xhttp"` \| `"splithttp"` | 否 | `"tcp"` | 底层传输协议（开启 `tls: true` 时，`ws` 默认 ALPN 为 `["http/1.1"]`，`h2`/`grpc`/`xhttp`/`splithttp` 为 `["h2"]`）。 |
 | `ws-opts` | — | [`WsOpt`](../types.md#ws-opts) | `network: ws` 时必填 | 无 | WebSocket 配置。 |
-| `h2-opts` | — | [`H2Opt`](../types.md#h2-opts) | `network: h2` 时必填 | 无 | HTTP/2 配置。 |
-| `grpc-opts` | — | [`GrpcOpt`](../types.md#grpc-opts) | `network: grpc` 时必填 | 无 | gRPC 配置。 |
+| `h2-opts` | — | [`H2Opt`](../types.md#h2-opts) | `network: h2` 时必填 | 无 | HTTP/2 配置（格式错误时会清晰返回配置错误）。 |
+| `grpc-opts` | — | [`GrpcOpt`](../types.md#grpc-opts) | `network: grpc` 时必填 | 无 | gRPC 配置（格式错误时会清晰返回配置错误）。 |
 | `xhttp-opts` | `splithttp-opts` | [`XhttpOpt`](../types.md#xhttp-opts) | `xhttp`/`splithttp` 时可选 | 默认 `XhttpOpt` | XHTTP / SplitHTTP 配置。 |
 | `tls-cert`、`tls-key` | — | `string` | 否 | 无 | 成对的 mTLS 客户端证书与私钥。 |
 

@@ -9,33 +9,34 @@ hide:
 **ClashRS** 是一款使用 Rust 编写的高性能、基于规则的网络代理核心。它支持多协议入站与出站代理、内置防污染 DNS、跨平台 TUN 虚拟网卡与透明代理、动态远程节点/规则加载，以及完整的外部控制 API。
 
 !!! info "文档版本基线"
-    本文档基于 **ClashRS v0.10.x**（`oxi-proxy/clash-rs`）源码核实编写，完整涵盖 Mihomo 兼容模式、`--service-mode` 安全路径限制、多协议监听器及当前支持的全部入站与出站协议。
+    本文档基于 **ClashRS v0.12.x**（`oxi-proxy/clash-rs`）源码核实编写，完整涵盖 Mihomo 兼容模式、默认安全路径限制、MCP 与 AI 助手支持、多协议监听器及当前支持的全部入站与出站协议。
 
 ## 核心特性
 
-- **灵活的流量路由**：支持 18 类路由规则（域名、正则、GeoIP、GeoSite、CIDR、端口范围、进程名/路径、入站类型/用户、`AND`/`OR`/`NOT` 逻辑组合及 `yaml`/`text`/`mrs` 规则集），支持 `no-resolve` 与按规则绑定出站网卡 `interface=<iface>`。
+- **灵活的流量路由**：支持 19 类路由规则（域名、正则、GeoIP、GeoSite、`IP-ASN`、CIDR、端口范围、进程名/路径、入站类型/用户、`AND`/`OR`/`NOT` 逻辑组合及 `yaml`/`text`/`mrs` 规则集），支持 `no-resolve` 与按规则绑定出站网卡 `interface=<iface>`。
 - **内置防污染 DNS**：支持 UDP、TCP、DoT、DoH 及 DHCP 上游，本地可同时监听 UDP/TCP/DoT/DoH/DoH3；支持 Fake-IP、`fallback-filter`、域名分流策略（`nameserver-policy`）、EDNS Client Subnet 与 `respect-rules`。
 - **丰富的入站模式**：支持 HTTP、SOCKS5、Mixed、Shadowsocks（含 SS2022 多用户）、AnyTLS、Hysteria2、Tunnel 固定端口转发、Linux/Android TProxy、Linux Redir 及跨平台 TUN。
-- **16 种出站协议**：支持 Direct、Reject、Shadowsocks / SS2022（含 obfs / v2ray-plugin / ShadowTLS）、SOCKS5、AnyTLS、Trojan、VMess、VLESS（含 REALITY 与 XTLS Vision）、WireGuard、TUIC v5、Hysteria2、Naive（Cronet）、ShadowQUIC、SSH、Tailscale 与 Tor。
+- **16 种内置出站协议 + WebAssembly 插件**：支持 Direct、Reject、Shadowsocks / SS2022（含 obfs / v2ray-plugin / ShadowTLS）、SOCKS5、AnyTLS、Trojan、VMess、VLESS（含 REALITY 与 XTLS Vision）、WireGuard、TUIC v5、Hysteria2、Naive（Cronet）、ShadowQUIC、SSH、Tailscale、Tor，以及自定义 `plugin` 出站（WebAssembly 组件）。
 - **多策略代理组与热重载提供者**：支持 `select`、`url-test`（含熔断器、自适应容差与手动锁定）、`fallback`、`load-balance`、`relay` 与 `smart` 智能选路组，支持 HTTP/File/Inline 提供者与本地文件自动热更新。
-- **外部控制与平滑迁移**：支持 TCP、Unix Domain Socket 与 Windows Named Pipe 控制接口、内置 Web 面板，以及 Mihomo 兼容模式（`--compatibility`）。
+- **外部控制与平滑迁移**：支持 TCP、Unix Domain Socket 与 Windows Named Pipe 控制接口、内置 Web 面板、MCP 与 AI 助手、原地二进制升级（`POST /upgrade`）、跨站 / DNS 重绑定防护，以及 Mihomo 兼容模式（`--compatibility`）。
 
 ## 平台支持
 
 | 平台 | 运行支持 | 说明 |
 | --- | --- | --- |
 | **Linux** | 完整支持（CLI、TUN、TProxy、Redir） | 支持策略路由（`route-table`）与 `SO_MARK` 防环 |
-| **Windows** | 完整支持（CLI、GUI、Wintun TUN） | TUN 需管理员权限；支持外置 `wintun.dll` 或 `--features wintun-embed` 与 WFP `strict-route` |
+| **Windows** | 完整支持（CLI、GUI、Wintun TUN） | TUN 需管理员权限；Windows MSVC（`x86`、`x64`、`ARM64`）TUN 构建自动内嵌 Wintun（其他 Windows 目标加载 `wintun.dll`），并支持 WFP `strict-route` |
 | **macOS** | 完整支持（CLI、GUI、`utun` TUN） | 支持 `utun*` 设备及 Apple XCFramework 构建 |
 | **FreeBSD** | CLI、TUN | 通过 `setfib` 多路由表（FIB）实现防环 |
 | **Android** | FFI / TUN（`fd://`） / TProxy | 官方客户端：[clash-android](https://github.com/rust-proxy/clash-android)（概念验证阶段） |
-| **iOS / iPadOS** | FFI / TUN（`fd://`） | 官方客户端：[ChocLite](https://apps.apple.com/app/id6467517938) |
+| **iOS / iPadOS / tvOS** | FFI / TUN（`fd://`） | 官方客户端：[ChocLite](https://apps.apple.com/app/id6467517938) |
+| **OpenHarmony** | FFI / TUN（`fd://`） | 使用宿主 VPN `fd://` TUN 及 `VpnConnection.protectProcessNet()` 防环 |
 
 ## 文档导览
 
 - **初次上手？** 请阅读 [快速开始](quick-start/index.md)、[命令行与环境变量](quick-start/cli.md) 或 [图形客户端与面板](quick-start/gui.md)。
 - **编写配置文件？** 请查阅 [基础配置](config/index.md)、[DNS 解析与服务](config/dns.md)、[TUN 虚拟网卡](config/tun.md)、[入站代理](config/inbounds/index.md)、[出站代理](config/outbounds/index.md)、[代理组](config/proxy-groups.md)、[路由规则](config/rules.md) 与 [完整配置示例](config/full.md)。
-- **从 Mihomo 迁移或对接控制面板？** 请参阅 [Mihomo 兼容与安全路径](guides/compatibility.md) 与 [REST API 与外部控制](guides/api.md)。
+- **从 Mihomo 迁移、对接控制面板或接入 AI 智能体？** 请参阅 [Mihomo 兼容与安全路径](guides/compatibility.md)、[REST API 与外部控制](guides/api.md) 与 [MCP 与 AI 助手](guides/mcp.md)。
 - **参与 ClashRS 开发？** 请阅读 [开发指南](development/index.md)，涵盖 [取消安全性](development/cancellation-safety.md)、[优雅关闭](development/graceful-shutdown.md)、[结构化并发](development/structured-concurrency.md) 与 [错误处理](development/error-handling.md)。
 
 ## 相关链接

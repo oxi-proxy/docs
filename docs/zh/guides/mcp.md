@@ -88,6 +88,9 @@ claude mcp add --transport http clash-rs http://127.0.0.1:9090/mcp
 | `select_proxy`、`set_mode`、`close_connections`、`flush_dns_cache`、`update_config`、`update_proxy_provider`、`update_rule_provider` | 写入 | 运行时修改；`update_config` 不会写回配置文件 |
 | `reload_config`、`restart`、`update_geo_databases` | 管理 | 从文件或 YAML 文本重新加载配置、重启进程、更新地理数据库 |
 
+!!! note "本地进程信息隐私保护"
+    为避免向 AI 模型暴露本机进程信息，MCP 只读工具会在 `list_connections` 中省略 `metadata.process` 与 `metadata.processPath`，并在 `list_rules`、`explain_route`、`list_connections`、`get_flows`、`list_connection_failures` 与 `suggest_rules` 中将 `PROCESS-NAME` / `PROCESS-PATH` 规则的匹配值（含 `AND`/`OR`/`NOT` 逻辑组合内部）脱敏为 `""`。
+
 ### 规则推荐
 
 ClashRS 会保留最近 512 次失败的出站连接（TCP 和 UDP）。`suggest_rules` 将这些失败，以及发送了数据却始终没有收到响应的连接，按域名后缀和出站分组，返回 `DOMAIN-SUFFIX` 或 `IP-CIDR` 规则行、建议的目标（经 DIRECT 失败的流量建议走代理组，经代理失败的建议走 DIRECT），以及应插入到哪条规则之前。设置 `verify: true` 时，会分别经 DIRECT 和代理组各发起一次测试连接，不影响代理的健康状态和延迟记录。

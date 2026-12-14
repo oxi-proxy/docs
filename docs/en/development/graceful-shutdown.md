@@ -27,15 +27,16 @@ Skipping phase 2 (returning immediately after calling `cancel()`) is a frequent 
 - Cancelling a **parent** token automatically cancels all descendants.
 - Cancelling a **child** token affects only that subsystem and its children, leaving the rest of the process running.
 
-In `clash-lib/src/lib.rs`, `start_with_overrides` creates or receives a root `shutdown_token` and derives child tokens for subsystems:
+In `clash-lib/src/lib.rs`, `start` (invoked by `start_scaffold_with_overrides`) creates or receives a root `shutdown_token`, derives a `stop_token = shutdown_token.child_token()` (cancelled on either shutdown or restart), and derives child tokens for subsystems:
 
 ```text
 shutdown_token  (cancelled by Ctrl+C, clash_lib::shutdown(), or caller)
-├── api_runner_token          (cancelled on process exit OR controller config reload)
-├── reload_token              (child for replacement ApiRunner instances)
-└── components_token          (per-RuntimeComponents generation during hot reload)
-    ├── inbound_manager_token
-    └── dns_listener_token
+└── stop_token                (cancelled on shutdown OR restart)
+    ├── api_runner_token      (cancelled on exit, restart, or controller reload)
+    ├── reload_token          (child for replacement ApiRunner instances)
+    └── components_token      (per-RuntimeComponents generation during hot reload)
+        ├── inbound_manager_token
+        └── dns_listener_token
 ```
 
 !!! tip "Use `drop_guard()` on Early-Exit Ownership Paths"
@@ -47,7 +48,7 @@ shutdown_token  (cancelled by Ctrl+C, clash_lib::shutdown(), or caller)
 
 ClashRS exposes two lifecycle styles:
 
-- **Process-global (`start_scaffold` / `start_scaffold_with_overrides`)**: Registers the root `CancellationToken` in the static `SHUTDOWN_TOKEN` registry so `clash_lib::shutdown()` (and FFI `clash_shutdown()`) can cancel it from another thread. `start_with_overrides` waits on:
+- **Process-global (`start_scaffold` / `start_scaffold_with_overrides`)**: Registers the root `CancellationToken` in the static `SHUTDOWN_TOKEN` registry so `clash_lib::shutdown()` (and FFI `clash_shutdown()`) can cancel it from another thread. `start` waits on:
 
     ```rust
     tokio::select! {
@@ -73,18 +74,24 @@ pub trait Runner: Send + Sync {
 }
 ```
 
-Compare how `ApiRunner` (`clash-lib/src/app/api/runner.rs`) implements the full signal-and-join lifecycle:
+Compare how `ApiRunner` (`clash-lib/src/app/api/runner.rs`) implements the full signal-and-join lifecycle. Notice that `serve_tcp` and `serve_ipc` are combined with `futures::future::join` inside `tokio::select!` alongside `cancellation_token.cancelled()`, so one listener failing leaves the other running rather than tearing down both:
 
 ```rust
 // Inside run_async():
-let result = tokio::select! {
-    Some(result) = futures::future::OptionFuture::from(tcp_fut) => result,
-    Some(result) = futures::future::OptionFuture::from(ipc_fut) => result,
-    _ = cancellation_token.cancelled() => {
-        info!("API server closed");
-        Ok(())
+let serve_tcp = async {
+    if let Some(Err(e)) = OptionFuture::from(tcp_fut).await {
+        error!("TCP API server failed: {e}");
     }
 };
+let serve_ipc = async {
+    if let Some(Err(e)) = OptionFuture::from(ipc_fut).await {
+        error!("IPC API server failed: {e}");
+    }
+};
+tokio::select! {
+    _ = futures::future::join(serve_tcp, serve_ipc) => {}
+    _ = cancellation_token.cancelled() => info!("API server closed"),
+}
 // Store `JoinHandle` in `self.task_handle`.
 
 // On shutdown & join:
@@ -108,15 +115,36 @@ When `PUT /configs` changes controller settings, `lib.rs` calls `api_runner.shut
 
 ### 3. Ordered OS Resource Teardown (`TunRunner`)
 
-`clash-lib/src/proxy/tun/runner.rs` illustrates why waiting for the task before cleanup is essential:
+`clash-lib/src/proxy/tun/runner.rs` models the TUN lifecycle as an explicit `TunState` state machine (`Disabled`, `Stopped`, `InstallingPolicy` on Windows, `Forwarding(ForwardingTask)`, `Stopping(ForwardingTask)`, and `CleaningUp`) so waiting for the forwarding task and cleaning up OS routes remain strictly ordered and cancellation-resilient:
 
 ```rust
-async fn stop_running(&self, running: &mut Option<RunningTun>) {
-    if let Some(RunningTun { cancel, task }) = running.take() {
-        cancel.cancel();
-        let _ = task.await;
-        if let Err(e) = routes::maybe_routes_clean_up(&self.cfg) {
-            error!("failed to clean up routes: {e}");
+impl TunState {
+    async fn stop(&mut self, cfg: &TunConfig) {
+        // ... finish any in-flight Windows WFP policy install ...
+        *self = match std::mem::replace(self, Self::Stopped) {
+            Self::Forwarding(task) => {
+                task.cancel.cancel();
+                Self::Stopping(task)
+            }
+            state => state,
+        };
+        if let Self::Stopping(ForwardingTask {
+            task,
+            created,
+            receiving,
+            ..
+        }) = self
+        {
+            let created = *created;
+            if let Err(e) = task.await {
+                error!("TUN task failed: {e}");
+            }
+            let receiving = receiving.take();
+            self.begin_cleanup(cfg, created, receiving);
+        }
+        if let Self::CleaningUp(cleanup) = self {
+            let _ = cleanup.await;
+            *self = Self::Stopped;
         }
     }
 }
@@ -124,9 +152,9 @@ async fn stop_running(&self, running: &mut Option<RunningTun>) {
 
 Notice the strict ordering:
 
-1. `cancel.cancel()` exits the `tokio::select!` inside `run(...)`, dropping the TUN device handle, netstack loops, and Windows WFP `_policy` guard owned by the task.
+1. `task.cancel.cancel()` transitions `Forwarding` → `Stopping` and exits the `tokio::select!` inside `run(...)`, dropping the TUN device handle, netstack loops, and Windows WFP `_policy` guard owned by the task.
 2. `task.await` waits until the task has actually dropped those handles.
-3. `routes::maybe_routes_clean_up` removes OS routing table entries only after the packet loops have stopped.
+3. `begin_cleanup` transitions to `CleaningUp` and runs `routes::maybe_routes_clean_up` (plus Wintun adapter removal wait on Windows) inside `tokio::task::spawn_blocking`, keeping the cleanup handle in `TunState` so another `stop()` or `start()` still awaits it even if the caller is cancelled.
 
 ### 4. Bounded Best-Effort Close on Data-Plane Sessions
 
@@ -152,7 +180,7 @@ tokio::spawn(async move {
     - Purely reactive tasks whose `Drop` implementation already performs all required cleanup.
     - A fallback **after** a graceful shutdown timeout expires.
 
-- **Unlinked tokens during reload**: In `start_with_overrides`, verify that newly created `RuntimeComponents` derive their token from the active `shutdown_token` (or are explicitly stopped when `start_with_overrides` exits) so process shutdown does not leave background watchers or listeners alive.
+- **Unlinked tokens during reload**: In `start`, verify that newly created `RuntimeComponents` derive their token from the active `stop_token` / `shutdown_token` (or are explicitly stopped when `start` exits) so process shutdown or restart does not leave background watchers or listeners alive.
 - **Non-async blockers**: Never block a Tokio worker thread with long synchronous I/O or `std::thread::sleep` in a shutdown-sensitive task; cancelled tokens will never be polled until the blocking call returns.
 - **Forgetting `Fetcher` / watcher tasks**: Background tasks holding OS handles (such as `notify` file watchers in `providers/fetcher.rs`) must select on `cancel_token.cancelled()` and drop the watcher on exit.
 

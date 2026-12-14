@@ -4,7 +4,7 @@ Outbound proxies are defined under top-level `proxies` (or loaded dynamically vi
 
 Two built-in proxies — **`DIRECT`** and **`REJECT`** — are registered automatically and cannot be shadowed by user-defined entries.
 
-## Supported Outbound Protocols (16 Types)
+## Supported Outbound Protocols (16 Built-in Types + WebAssembly Plugins)
 
 | `type` | Transports / Highlights | Default UDP | `connect-via` Support | Required Feature | Page |
 | --- | --- | --- | --- | --- | --- |
@@ -15,15 +15,16 @@ Two built-in proxies — **`DIRECT`** and **`REJECT`** — are registered automa
 | `vmess` | TCP, TLS, WS, H2, gRPC, XHTTP, mTLS | `true` | TCP + UDP | Built-in | [VMess](vmess.md) |
 | `vless` | TCP, TLS, WS, H2, gRPC, XHTTP, REALITY, Vision, mTLS | `true` | TCP + UDP | Built-in | [VLESS](vless.md) |
 | `tuic` | QUIC v5 (`bbr`/`bbr3`/`cubic`/`new_reno`), mTLS | Always `true` | Not supported | `tuic` (`standard`) | [TUIC](tuic.md) |
-| `hysteria2` | QUIC, port hopping, Salamander obfs, mTLS | Server-negotiated | Not in schema | Built-in | [Hysteria2](hysteria2.md) |
+| `hysteria2` | QUIC, Brutal CC (`up`/`down`), port hopping, Salamander obfs, mTLS | Server-negotiated | Not in schema | Built-in | [Hysteria2](hysteria2.md) |
 | `shadowquic` | QUIC / over-stream, JLS, brutal/bbr/bbr3 | Always `true` | Not supported | `shadowquic` (`standard`) | [ShadowQUIC](shadowquic.md) |
 | `anytls` | TLS + UoT v2, mTLS | `false` | TCP + UDP | Built-in | [AnyTLS](anytls.md) |
 | `naive` | HTTP/2 or QUIC (Cronet) + UoT v2 | `false` | Rejected (`InvalidConfig`) | `naive` (**opt-in**) | [Naive](naive.md) |
 | `socks5` | Plain TCP or TLS + UDP | `true` | TCP + UDP | Built-in | [SOCKS5](socks5.md) |
-| `wireguard` | Userspace BoringTun (IPv4/IPv6) | `false` | Not supported | `wireguard` (`standard`) | [WireGuard](wireguard.md) |
+| `wireguard` | Userspace BoringTun (IPv4/IPv6) | `false` | UDP tunnel via connector (hop 0 only) | `wireguard` (`standard`) | [WireGuard](wireguard.md) |
 | `ssh` | SSH tunnel (password, key, host-key, TOTP) | `false` | TCP | `ssh` (`standard`) | [SSH](ssh.md) |
 | `tailscale` | Tailnet / Headscale mesh VPN | Always `true` | Not supported | `tailscale` (`standard`) | [Tailscale](tailscale.md) |
 | `tor` | Tor onion routing | `false` | Not supported | `onion` (`plus` build) | [Tor](tor.md) |
+| *`<plugin>`* | WebAssembly Component (`.wasm`) custom protocol | Plugin-reported (`true` before start) | TCP + UDP via host dialer | `plugin` (`plus` build) | [Plugins](plugin.md) |
 
 !!! warning "Unsupported Outbound Types & Per-Proxy Fields"
     - **Unsupported types**: `http` outbound, `snell`, and `ssr` are **not** supported and fail YAML parsing.
@@ -38,7 +39,7 @@ Shared by `ss`, `socks5`, `anytls`, `trojan`, `vmess`, `vless`, `wireguard`, `tu
 | `name` | — | `string` | Yes | Unique proxy name. |
 | `server` | — | `string` | Yes | Server hostname or IP. |
 | `port` | — | `u16` | Yes | Server port (integer). |
-| `connect-via` | `dialer-proxy` | `string` | No | Upstream proxy or proxy group name used to dial this proxy (cannot reference a node defined only inside a `proxy-provider`). |
+| `connect-via` | `dialer-proxy` | `string` | No | Upstream proxy or proxy group name used to dial this proxy. Resolved dynamically per connection across: (1) static proxies and groups, (2) sibling proxies in the same `proxy-provider`, and (3) `GLOBAL` (all provider proxies). Follows chained `dialer-proxy` hops with loop detection, and returns an error instead of silently falling back to `DIRECT` if the target proxy is missing or broken. |
 
 ## Built-in `direct` and `reject`
 

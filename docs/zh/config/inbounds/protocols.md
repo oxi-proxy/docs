@@ -2,6 +2,9 @@
 
 ClashRS 可通过 `shadowsocks`、`anytls` 与 `hysteria2` 监听器充当服务端节点。这三类入站均支持多用户凭据（`users`），认证用户名会自动写入会话供 `IN-USER` 路由规则与 `/user-stats` 流量统计使用，且支持通过 [`inbound-providers`](../providers.md#inbound-providers) 在不重启端口的情况下热更新用户列表。
 
+!!! note "`allow-lan` 校验"
+    `shadowsocks`、`anytls` 与 `hysteria2` 均强制校验 `allow-lan`。省略 `allow-lan` 时继承顶层 `allow-lan`（默认 `false`）；监听 `0.0.0.0` 或 `::` 对外提供服务的节点必须设置 `allow-lan: true`（在顶层或监听器上配置）。
+
 ## 多用户结构（`InboundUser`）
 
 ```yaml
@@ -60,7 +63,7 @@ listeners:
 | `users` | `list[InboundUser]` | 否 | `[]` | 多用户明文密码列表；非空时替代 `password`，校验阶段会拒绝重复密码。 |
 | `certificate` | `string` | 否 | 自动生成 `localhost` 自签证书 | PEM 证书链文件路径或内联 PEM，须与 `private-key` 成对设置或成对省略。 |
 | `private-key` | `string` | 否 | 自动生成 `localhost` 自签私钥 | PEM 私钥文件路径或内联 PEM，须与 `certificate` 成对设置或成对省略。 |
-| `fallback` | `string` | 否 | 无 | 密码认证失败的 TLS 连接回落转发地址（`host:port`，如本地 Web 服务，用于防主动探测伪装）；未设置时直接丢弃。 |
+| `fallback` | `string` | 否 | 无 | 密码认证失败的 TLS 连接回落转发地址（`host:port`，如本地 Web 服务，用于防主动探测伪装）；未设置时直接丢弃。未认证连接的回落转发在握手超时之外运行，避免主动探测回落流被提前切断。 |
 
 ```yaml
 listeners:
@@ -84,6 +87,7 @@ listeners:
 
 - **编译特性**：全平台内置。
 - **传输层**：基于 QUIC（UDP），固定 ALPN `h3` 并通过 HTTP/3（`POST https://hysteria/auth`）鉴权；TCP 走 QUIC 双向流，UDP 走 QUIC datagram。
+- **停止行为**：监听器停止时，正在进行中的握手会被干净中止。
 
 ### 字段
 

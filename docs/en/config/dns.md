@@ -12,20 +12,32 @@ When `dns.enable` is `false` (default), ClashRS delegates name resolution to the
 | `ipv6` | `bool` | `false` | Resolve `AAAA` records. **Effective value is `config.ipv6 && dns.ipv6`** (both must be `true`). |
 | `use-hosts` | `bool` | `true` | Look up top-level `hosts` entries before querying upstreams (`localhost -> 127.0.0.1` is always present). |
 | `listen` | `string` or object | `None` | Local DNS server bind address(es). Omit to disable the local DNS listener. See [DNS Listeners](#dns-listeners). |
-| `enhanced-mode` | `normal` \| `fake-ip` \| `redir-host` | `normal` | `fake-ip` allocates synthetic IPs from `fake-ip-range`. **`redir-host` is accepted for parsing only and is a no-op** (logs a warning). |
-| `fake-ip-range` | CIDR string | `"198.18.0.1/16"` | Address pool used in `fake-ip` mode. Validated even when `dns.enable: false`. |
-| `fake-ip-filter` | `list[string]` | `[]` | Domains that bypass Fake-IP and return real IPs (supports `StringTrie` patterns such as `*.lan`, `+.example.com`). Outbound proxy server hostnames are automatically excluded to prevent loops. |
+| `enhanced-mode` | `normal` \| `fake-ip` \| `redir-host` | `normal` | `fake-ip` allocates synthetic IPs from `fake-ip-range` / `fake-ip-range6`. **`redir-host` is accepted for parsing only and is a no-op** (logs a warning). |
+| `fake-ip-range` | CIDR string | `"198.18.0.1/16"` | IPv4 address pool used in `fake-ip` mode (minimum host bits `>= 2`, i.e. `<= /30`; set to `""` to disable IPv4 Fake-IP). Validated even when `dns.enable: false`. |
+| `fake-ip-range6` | CIDR string | `""` (disabled) | IPv6 address pool used in `fake-ip` mode (minimum host bits `>= 3`, i.e. `<= /125`; set to `""` to disable). Requires both top-level `ipv6: true` and `dns.ipv6: true` to hand out synthetic `AAAA` leases. See [Fake-IP & `hosts` Behavior](#fake-ip-hosts-behavior). |
+| `fake-ip-filter` | `list[string]` | `[]` | Domains that bypass Fake-IP and return real IPs (case-insensitive `StringTrie` patterns such as `*.lan`, `+.example.com`, plus `rule-set:<name>` or comma-separated `rule-set:a,b` referencing `domain` or `classical` rule providers; `ipcidr` providers are rejected when `enhanced-mode: fake-ip`). Outbound proxy server hostnames are automatically excluded to prevent loops. |
 | `default-nameserver` | `list[string]` | `["114.114.114.114", "8.8.8.8"]` | Bootstrap DNS servers used to resolve hostnames of DoH/DoT upstreams and `proxy-server-nameserver`. **Must be non-empty and contain IP addresses only** (no hostnames). Unaffected by `respect-rules`. |
 | `nameserver` | `list[string]` | `[]` | Primary upstream DNS servers. Must be non-empty when `dns.enable: true`, except when Mihomo-style TUN is active (in which case empty `nameserver` falls back to `default-nameserver`). |
 | `fallback` | `list[string]` | `[]` | Secondary upstream DNS servers used according to `fallback-filter`. |
 | `fallback-filter` | object | See below | Rules deciding when to prefer `fallback` results over `nameserver`. |
 | `proxy-server-nameserver` | `list[string]` | `[]` | Dedicated upstreams for resolving outbound proxy server hostnames (domain-based DoH/DoT URLs are allowed and bootstrapped via `default-nameserver`). Unaffected by `respect-rules`. |
-| `nameserver-policy` | `map[domain -> string]` | `{}` | Per-domain upstream override. **Each value is a single upstream string** (not a list). |
+| `nameserver-policy` | `ordered map[key -> string \| list[string]]` | `{}` | Per-domain / rule-set upstream override evaluated in **configuration order** (first match wins). Keys accept a single domain/wildcard, comma-separated domains (`"a.com,+.b.com"`), or `rule-set:a,b` (`domain`/`classical` rule providers; `ipcidr` rejected). Values accept a single upstream string or a list of upstream strings ([`OneOrMany`](types.md#oneormany); an empty list or all-skipped entries fail with `InvalidConfig`). Cached DNS responses clear automatically when a referenced rule provider loads or updates. |
 | `edns-client-subnet` | object | `None` | Attach ECS to upstream queries (`ipv4` and/or `ipv6` CIDR; at least one must be set). Does not overwrite an existing ECS option on incoming requests. |
 | `respect-rules` | `bool` | `false` | Route `nameserver`, `fallback`, and `nameserver-policy` upstream traffic through the rule engine instead of `DIRECT`. |
 
 !!! note "Unsupported Mihomo DNS Keys"
     `use-system-hosts`, `cache-algorithm`, `fake-ip-filter-mode`, and `direct-nameserver` are not implemented in ClashRS. Response caching uses a fixed 1,024-entry LRU cache (and a 1,024-entry, 3-second reverse IP→domain cache).
+
+## Fake-IP & `hosts` Behavior { #fake-ip-hosts-behavior }
+
+- **Pool validation (`fake-ip-range` & `fake-ip-range6`)**:
+  - An empty string `""` disables that address family; at least one active pool is required when `enhanced-mode: fake-ip`.
+  - Multicast ranges are rejected.
+  - Minimum host bits are `>= 2` for IPv4 (`<= /30`) and `>= 3` for IPv6 (`<= /125`, reserving `::0..=::3` and the last address); TUN reserved addresses are excluded from leases.
+  - When `fake-ip-range6` is enabled alongside TUN (`tun.enable`, `dns.enable`, `dns.ipv6`, `enhanced-mode: fake-ip`), ClashRS automatically derives `tun.gateway-v6` (`<network + 1>/<prefix_len>`) if omitted — except on Apple platforms (macOS, iOS, tvOS) — and rejects an explicit `tun.gateway-v6` inside the leasable range.
+- **`HTTPS` / `SVCB` suppression**: `HTTPS` and `SVCB` queries (including service-prefixed labels such as `_8443._https.example.com`) for Fake-IP names return an empty `NOERROR` response so clients do not bypass Fake-IP via `ipv4hint`/`ipv6hint`. Names matched by `hosts` or `fake-ip-filter` resolve normally.
+- **Other record types**: Non-`A`/`AAAA` queries (`TXT`, `MX`, `SRV`, etc.) in `fake-ip` mode are forwarded upstream directly.
+- **`hosts` precedence**: When `use-hosts: true`, local DNS listeners answer `A`/`AAAA` queries directly from `hosts` even in `normal` mode, and `hosts` takes precedence over Fake-IP.
 
 ## Local DNS Listeners (`dns.listen`) { #dns-listeners }
 
@@ -69,12 +81,13 @@ When `dns.enable` is `false` (default), ClashRS delegates name resolution to the
 
     - `dot`: `addr` (required), optional `ca-cert`, `ca-key`.
     - `doh` & `doh3`: `addr` (required), optional `ca-cert`, `ca-key`, `hostname` (TLS / QUIC SNI).
+    - Encrypted listeners (`dot`, `doh`, `doh3`) present X.509 certificate chains and fall back to a built-in self-signed certificate when both `ca-cert` and `ca-key` are omitted. **`ca-cert` and `ca-key` must be set together or both omitted** (specifying only one returns an error).
 
 ## Upstream URL Syntax
 
 | Scheme | Default Port | Example |
 | --- | --- | --- |
-| `udp://` (or omitted) | `53` | `1.1.1.1`, `udp://8.8.8.8:53`, `2400:3200::1` |
+| `udp://` (or omitted) | `53` | `1.1.1.1`, `8.8.8.8:5353#PROXY`, `dns.google:5353`, `[2400:3200::1]:5353`, `2001:db8::1#PROXY` |
 | `tcp://` | `53` | `tcp://8.8.8.8:53` |
 | `tls://` (DoT) | `853` | `tls://dns.quad9.net:853` |
 | `https://` (DoH) | `443` | `https://cloudflare-dns.com/dns-query` |
@@ -83,10 +96,12 @@ When `dns.enable` is `false` (default), ClashRS delegates name resolution to the
 Important details verified from source:
 
 - `"system"` is **not** supported as an upstream entry (logged and skipped).
+- **Scheme-less UDP** accepts explicit ports (`8.8.8.8:5353#PROXY`), hostnames with ports (`dns.google:5353`), bracketed IPv6 with ports (`[2400:3200::1]:5353`), and bare IPv6 with fragments (`2001:db8::1#PROXY`).
 - **DoH path is fixed to `/dns-query`**; custom URL paths on `https://` upstreams are ignored. Connecting to an IP-literal DoH server disables hostname certificate verification.
-- **URL fragment routing modifiers** (separated by `&` after `#`):
-  - `#<proxy_name>` or `#proxy=<proxy_name>` — send DNS queries through a specific outbound proxy or group.
+- **URL fragment routing modifiers** (separated by `&` after `#`; non-ASCII proxy and interface names are percent-decoded):
+  - `#<proxy_name>` or `#proxy=<proxy_name>` — send DNS queries through a specific outbound proxy or group. When `dns.enable: true`, references in `nameserver`, `fallback`, and `nameserver-policy` are validated at load against defined `proxies`, `proxy-groups`, `DIRECT`, `REJECT`, and `GLOBAL` (unknown names fail with `InvalidConfig`). On `default-nameserver` and `proxy-server-nameserver`, non-`DIRECT` proxy fragments log a warning and are ignored (bootstrap always goes `DIRECT`).
   - `#interface=<iface|auto>` — bind upstream queries to a specific interface (`auto` detects the default physical interface; inherited automatically when TUN is active).
+- **Resilience**: Domain-based upstreams whose initial bootstrap lookup fails retry on subsequent queries. Truncated UDP replies (`TC=1`) automatically retry over TCP and are never cached.
 
 ```yaml
 nameserver:
@@ -111,7 +126,7 @@ Each rule is `TYPE,payload,target`, where the target is `nameserver` or `fallbac
 | --- | --- |
 | `DOMAIN` | The exact domain. |
 | `DOMAIN-SUFFIX` | The domain and its subdomains. |
-| `IP-CIDR` | The IP returned by `nameserver` is in this range. |
+| `IP-CIDR` / `IP-CIDR6` | The IP returned by `nameserver` is in this range. |
 | `GEOIP` | The IP returned by `nameserver` belongs to this country. Requires `mmdb`. |
 | `RULE-SET` | The domain or returned IP is in this [rule provider](providers.md). Only `behavior: domain` and `behavior: ipcidr` are accepted. |
 | `MATCH` | Everything. Written as `MATCH,target`. |
@@ -205,7 +220,9 @@ dns:
       - "+.google.com"
       - "+.github.com"
   nameserver-policy:
-    "+.internal.example.com": 192.168.1.1
+    "+.internal.example.com":
+      - 192.168.1.1
+      - 192.168.1.2
   edns-client-subnet:
     ipv4: 198.51.100.0/24
   respect-rules: false

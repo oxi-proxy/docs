@@ -21,7 +21,7 @@ cargo build --locked --release -p clash-rs --features naive-static,naive-downloa
 | `congestion-controller` | `"default"` \| `"bbr"` \| `"bbrv2"` \| `"cubic"` \| `"reno"` | No | `"default"` | Congestion controller. |
 | `request-timeout` | `u64` (ms) | No | `10000` | Request timeout (must be `> 0`). |
 | `ca-cert` | `string` | No | `None` | Custom root/server PEM certificate (file path or inline PEM; **inline PEM only** inside `proxy-providers`). |
-| `cronet-lib-path` | `string` | No | `None` | Path or library name of a shared `libcronet` (for dynamic builds). **Main config only** (rejected in `proxy-providers` and `--service-mode`). All Naive proxies share the first library loaded in the process; restart ClashRS to change it. |
+| `cronet-lib-path` | `string` | No | `None` | Path or library name of a shared `libcronet` (for dynamic builds). **Main config only** (rejected in `proxy-providers`, checked by `SafePaths`). All Naive proxies share the first library loaded in the process; restart ClashRS to change it. |
 | `skip-cert-verify` | `bool` | No | `false` | **Setting `true` is rejected with an error.** Trust self-signed certificates via `ca-cert` instead. |
 | `sni` | `string` | No | `None` | **If set, must match `server` case-insensitively** or config validation fails. |
 

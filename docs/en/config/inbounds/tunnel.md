@@ -38,7 +38,7 @@ network,address,target[,proxy]
 
 - `network` separates protocols with `/` (e.g. `tcp`, `udp`, `tcp/udp`).
 - Duplicate `(listen, port, transport)` entries return a configuration error.
-- Generated listener names follow `tunnel-<networks>-<listen>` with `allow-lan` derived from `!listen.ip().is_loopback()` and `fw-mark` inherited from top-level `routing-mark`.
+- Generated listener names follow `tunnel-<networks>-<listen>`. Top-level `tunnels` still explicitly set `allow-lan: true` for non-loopback listen addresses and `allow-lan: false` for loopback addresses (`!listen.ip().is_loopback()`), independent of top-level `allow-lan`. `fw-mark` is inherited from top-level `routing-mark`.
 
 ## Named Listener (`listeners` with `type: tunnel`)
 
@@ -57,9 +57,10 @@ listeners:
     proxy: DIRECT
 ```
 
-| Key | Type | Required | Description |
-| --- | --- | --- | --- |
-| `name`, `type`, `listen`, `port`, `fw-mark` | Common fields | Yes (except `fw-mark`) | Standard listener fields (`type: tunnel`). |
-| `network` | `list["tcp" \| "udp"]` | Yes | Protocols to listen on (case-insensitive). |
-| `target` | [`SocksAddr`](../types.md#socksaddr) | Yes | Destination `host:port`. |
-| `proxy` | `string` | No | Fixed outbound name; omit to route normally. |
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `name`, `type`, `listen`, `port`, `fw-mark` | Common fields | Yes (except `fw-mark`) | — | Standard listener fields (`type: tunnel`). |
+| `allow-lan` | `bool` | No | Unset (follows top-level `allow-lan`) | Allow non-local clients; enforced on both TCP and UDP. |
+| `network` | `list["tcp" \| "udp"]` | Yes | — | Protocols to listen on (case-insensitive). |
+| `target` | [`SocksAddr`](../types.md#socksaddr) | Yes | — | Destination `host:port`. |
+| `proxy` | `string` | No | `None` | Fixed outbound name; omit to route normally. |

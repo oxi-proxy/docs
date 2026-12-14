@@ -15,8 +15,8 @@
 | `sni` | `string` | 否 | `server` | TLS SNI。 |
 | `alpn` | `list[string]` | 否 | `ws` 时为 `["http/1.1"]`，其余为 `["h2", "http/1.1"]` | TLS ALPN 列表。 |
 | `skip-cert-verify` | `bool` | 否 | `false` | 是否跳过 TLS 证书校验。 |
-| `udp` | `bool` | 否 | `false` | 是否启用 UDP 转发。 |
-| `network` | `"ws"` \| `"grpc"` | 否 | 原生 TLS/TCP | 可选底层传输协议。 |
+| `udp` | `bool` | 否 | `false` | 是否启用 UDP 转发（回包保留服务端回报的源地址，并在双栈服务端场景下自动解除 IPv4 映射）。 |
+| `network` | `"tcp"` \| `"ws"` \| `"grpc"` | 否 | `"tcp"` | 可选底层传输协议（`"tcp"` 为原生 TLS/TCP）。 |
 | `ws-opts` | [`WsOpt`](../types.md#ws-opts) | `network: ws` 时必填 | 无 | WebSocket 配置。 |
 | `grpc-opts` | [`GrpcOpt`](../types.md#grpc-opts) | `network: grpc` 时必填 | 无 | gRPC 配置。 |
 | `tls-cert`、`tls-key` | `string` | 否 | 无 | 成对的 mTLS 客户端证书与私钥。 |

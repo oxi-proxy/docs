@@ -46,7 +46,7 @@
 | `type` | `string` | 是 | — | 入站类型（见上表）。 |
 | `listen` | [`BindAddress`](../types.md#bindaddress) | 是 | — | 监听 IP（支持 `*`、`localhost`、`::`、`[::]` 或具体 IP）。 |
 | `port` | `u16` | 是 | — | 监听端口（须为整数）。 |
-| `allow-lan` | `bool` | 否 | `false` | 是否允许非本机地址接入（注意 `tunnel` 与 `tproxy` 当前未在 accept 阶段校验此项）。 |
+| `allow-lan` | `bool` | 否 | 未设置（继承顶层 `allow-lan`） | 是否允许非本机地址接入（`Option<bool>`）。统一作用于**所有**入站类型（`http`、`socks`、`mixed`、`redir`、`tproxy`、`tunnel`、`shadowsocks`、`anytls`、`hysteria2`）。 |
 | `fw-mark` | [`SocketMark`](../types.md#socketmark) | 否 | 无 | Linux / Android 路由标记（写入 `Session.so_mark`）。 |
 
 ```yaml
@@ -58,8 +58,12 @@ listeners:
     allow-lan: false
 ```
 
+!!! note "统一 `allow-lan` 校验与热更新"
+    - 当 `allow-lan` 为 `false` 时，监听器仅接受回环地址或本机任意本地网卡地址发起的连接（本地地址列表缓存 5 秒；IPv6 链路本地地址同时匹配 `scope_id`）。
+    - 监听器省略 `allow-lan` 时会动态跟随顶层 `allow-lan`：通过 `PATCH /configs` 修改顶层 `allow-lan` 会对所有未显式设置该字段的监听器**即时生效而无需重启端口**；而显式设置了 `allow-lan: true` 或 `allow-lan: false` 的监听器则保持固定不变。
+
 ### 去重与认证规则
 
-- **加载优先级**：先注册 `listeners`，再注册 `tunnels`，最后注册顶层端口简写。完全相同的条目会记录警告并去重（注意 `name` 参与判等，不同名称绑定同一端口会在监听时冲突）。
+- **加载优先级**：先注册 `listeners`，再注册 `tunnels`，最后注册顶层端口简写。若 `listeners[]` 中的显式条目与顶层端口简写具有相同的 `name`、`type`、`listen` 与 `port`，即使前者单独设置了 `allow-lan`，也由显式 `listeners[]` 条目优先覆盖。完全相同的条目会记录警告并去重（注意 `name` 参与判等，不同名称绑定同一端口会在监听时冲突）。来自 `inbound-providers` 的重复监听器会被忽略，不会覆盖已在运行的监听器。
 - **全局 `authentication`**：顶层 `authentication: ["user:pass"]` 统一作用于 `http`、`socks` 和 `mixed` 入站（含顶层简写与 `listeners[]`）。协议入站（`shadowsocks`、`anytls`、`hysteria2`）各自使用自身的 `password` / `users` 进行认证。
 - **多用户热更新**：`shadowsocks`、`anytls` 与 `hysteria2` 通过 `inbound-providers` 更新 `users` 时支持原地热更新，无需重启监听端口。详见 [提供者（Providers）](../providers.md#inbound-providers)。

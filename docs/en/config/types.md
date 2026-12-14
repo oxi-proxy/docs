@@ -33,6 +33,30 @@ Unsigned 32-bit integer (`u32`) applied via `SO_MARK` on Linux (and Android buil
 
 Target address in `host:port` format (e.g. `example.com:443`, `192.0.2.53:53`, `[2001:db8::1]:443`), where `port` must be non-zero. Used by `tunnels`, `listeners` (`type: tunnel`), and the `/providers/rules/{name}/match` API.
 
+### `OneOrMany` { #oneormany }
+
+Accepts either a single string or a list of strings. Used by top-level `hosts` (single IP or list of IPs) and `dns.nameserver-policy` (single upstream or list of upstreams).
+
+## Bandwidth { #bandwidth }
+
+Used by Hysteria2 `up` and `down` bandwidth limits. Stored internally as bytes per second (`u64`).
+
+Accepted forms:
+
+- **Bare integer or numeric string**: interpreted as **Mbps** (for example, `50` or `"50"` → 50 Mbps = `6,250,000` B/s).
+- **Rate string** `<digits>[optional spaces]<unit>`: `<unit>` is `<prefix>bps` (bits/sec) or `<prefix>Bps` (bytes/sec), **case-sensitive**, with SI decimal prefixes `""`, `K` (10³), `M` (10⁶), `G` (10⁹), or `T` (10¹²).
+
+| Example | Meaning | Stored Value (B/s) |
+| --- | --- | --- |
+| `50` / `"50"` | 50 Mbps | `6,250,000` |
+| `"50 Mbps"` / `"50Mbps"` | 50 Mbps | `6,250,000` |
+| `"5 MBps"` | 5 MB/s | `5,000,000` |
+| `"800 Kbps"` | 800 kbps | `100,000` |
+| `"1 Gbps"` | 1 Gbps | `125,000,000` |
+| `"7 Bps"` | 7 B/s | `7` |
+
+Lowercase units (such as `"50 mbps"`) and bare prefixes without `bps`/`Bps` (such as `"50 M"`) fail parsing.
+
 ## TLS Certificates (`tls-cert` / `tls-key` / `certificate` / `private-key`) { #tls-certificates }
 
 Where ClashRS accepts PEM certificates or private keys (outbound mTLS `tls-cert`/`tls-key`, inbound `anytls`/`hysteria2` `certificate`/`private-key`, `naive` `ca-cert`), you may pass either:
@@ -103,4 +127,4 @@ Used exclusively by `vless` to enable TLS REALITY (takes precedence over plain `
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
 | `public-key` | `string` | Yes | URL-safe unpadded Base64-encoded 32-byte X25519 public key. |
-| `short-id` | `string` | Yes | Hexadecimal short ID (may be empty `""`). |
+| `short-id` | `string` | No | Optional hexadecimal short ID (omitting or `null` defaults to `""`). |

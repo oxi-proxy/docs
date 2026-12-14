@@ -2,6 +2,8 @@
 
 ClashRS uses a single YAML configuration file (default `config.yaml` inside the working directory `-d`). Before deserialization, ClashRS expands standard YAML anchors and merge keys (`<<: *anchor`).
 
+YAML syntax and deserialization errors report the exact line and column with a caret (`^`) and 2 surrounding context lines (including `<<: *anchor` merge-key sites).
+
 By default, unknown YAML keys are silently ignored so profiles authored for Mihomo or Clash can load without modification. Pass `--strict-config` on the CLI to reject unknown keys at any nesting depth.
 
 ## Top-Level Sections
@@ -13,6 +15,7 @@ By default, unknown YAML keys are silently ignored so profiles authored for Miho
 | `tun` | Cross-platform TUN transparent proxy | [TUN](tun.md) |
 | `listeners` / `tunnels` / `inbound-providers` | Multi-protocol inbound listeners & fixed port forwarding | [Inbounds](inbounds/index.md) |
 | `proxies` | Outbound proxy definitions | [Outbounds](outbounds/index.md) |
+| `plugins` | WebAssembly outbound protocol plugins (`map[name -> { path }]`; requires the `plugin` feature) | [Plugin Outbound](outbounds/plugin.md) |
 | `proxy-groups` | Selection, URL-test, fallback, load-balance, relay, and smart groups | [Proxy Groups](proxy-groups.md) |
 | `rules` | Traffic routing rules | [Routing Rules](rules.md) |
 | `proxy-providers` / `rule-providers` | Remote, file, and inline providers | [Providers](providers.md) |
@@ -29,7 +32,8 @@ By default, unknown YAML keys are silently ignored so profiles authored for Miho
 | `redir-port` | — | [`Port`](types.md#port) | `None` | Linux TCP Redirect port (`redir` feature; mapped to `REDIR-IN`). |
 | `tproxy-port` | — | [`Port`](types.md#port) | `None` | Linux/Android TProxy port (`tproxy` feature; mapped to `TPROXY-IN`). |
 | `authentication` | — | `list[string]` | `[]` | Credentials for `http`, `socks`, and `mixed` inbounds in `"username:password"` format (split on the first `:`; missing `:` yields an empty password). |
-| `allow-lan` | — | `bool` | `false` | Allow connections from non-local addresses. When `false`, inbound listeners require `peer_addr.ip() == local_addr.ip()`. |
+| `allow-lan` | — | `bool` | `false` | Allow connections from non-local addresses; enforced uniformly across **all** inbounds (including `tunnel`, `tproxy`, `shadowsocks`, `anytls`, and `hysteria2`). When `false`, permits connections from loopback or any local interface address of this host (cached for 5 seconds; IPv6 link-local addresses are matched with `scope_id`). For `tproxy` acting as a LAN gateway, `allow-lan: true` is required. |
+| `disable-keep-alive` | — | `bool` | `false` (desktop/server), **`true`** (Android & iOS) | Disable TCP `SO_KEEPALIVE`. When `false`, applies keep-alive probes to TCP sockets (inbound: idle `10s`, interval `1s`, `3` retries; outbound: idle `30s`, interval `10s`, `6` retries; retry count is omitted on Windows). Set `disable-keep-alive: false` on mobile to opt in. |
 | `bind-address` | — | [`BindAddress`](types.md#bindaddress) | `0.0.0.0` (`::` when left default and `ipv6: true`) | Bind IP for top-level shorthand ports. Accepts `*`, `localhost`, `::`, `[::]`, or any IP literal. |
 | `mode` | — | `rule` \| `global` \| `direct` | `rule` | Routing mode (also accepts capitalized `Rule`, `Global`, `Direct`). |
 | `log-level` | — | `trace` \| `debug` \| `info` \| `warning` (`warn`) \| `error` \| `silent` (`off`) | `info` | Runtime log verbosity. Overridden if `RUST_LOG` is set. |
@@ -45,10 +49,10 @@ By default, unknown YAML keys are silently ignored so profiles authored for Miho
 | `external-controller` | — | `string` | `None` | REST API TCP listen address (e.g. `127.0.0.1:9090`; `:9090` expands to `127.0.0.1:9090`). Non-loopback bindings require both non-empty `secret` and CORS origins. |
 | `external-controller-ipc` | `external-controller-unix` (Unix), `external-controller-pipe` (Windows) | `string` | `None` | Unix Domain Socket path or Windows Named Pipe (`\\.\pipe\clash-rs`). Can run alongside TCP. Overridden by `--controller-ipc`. |
 | `external-ui` | — | `string` | `None` | Local directory (relative to `-d`) served at `/ui/`. Falls back to the embedded dashboard if empty/missing. |
-| `external-ui-url` | — | `string` | `None` | Archive URL (`.zip`/`.tgz`) downloaded into `external-ui` when empty. Supports `#force=true` and `#_clash_outbound=<name>`. |
+| `external-ui-url` | — | `string` | `None` | Archive URL (`.zip`/`.tgz`) downloaded into `external-ui` when empty. `.tgz` extraction automatically strips a single common top-level directory (such as `dist/` or `./dist/`, even when an explicit directory entry is present). Supports `#force=true` and `#_clash_outbound=<name>`. |
 | `secret` | — | `string` | `None` | Bearer token for TCP API authentication (`Authorization: Bearer <secret>` or `?token=<secret>` for WebSockets). Not applied to IPC. |
-| `external-controller-cors` | — | object | `None` | CORS configuration with `allow-origins: list[string]` and `allow-private-network: bool` (default `true`). |
-| `cors-allow-origins` | — | `list[string]` | `None` | Legacy fallback for `external-controller-cors.allow-origins`. |
+| `external-controller-cors` | — | object | `None` | CORS configuration with `allow-origins: list[string]` and `allow-private-network: bool` (default `true`). Setting an explicit empty `allow-origins: []` overrides `cors-allow-origins`. |
+| `cors-allow-origins` | — | `list[string]` | `None` | Legacy fallback for `external-controller-cors.allow-origins`; only used when `external-controller-cors.allow-origins` is omitted (`None`). |
 | `mcp` | — | object | `{ enable: true }` | `enable: bool` (default `true`) serves MCP for AI agents and the dashboard assistant on the controller. See [MCP & AI Assistant](../guides/mcp.md). |
 
 ```yaml
@@ -67,13 +71,13 @@ GeoData files are resolved relative to `-d` (subject to [Safe Paths](../guides/c
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mmdb` | `string` | `None` (`Country.mmdb` in `--compatibility`) | Country GeoIP MMDB path. Required by `GEOIP` rules and `dns.fallback-filter.geoip`. |
+| `mmdb` | `string` | `None` (`Country.mmdb` in `--compatibility`) | Country GeoIP MMDB path. Supports both MaxMind `geoip2::Country` and Mihomo `geoip.metadb` (including service tags such as `TELEGRAM`; empty country strings are treated as not found). Required by `GEOIP` rules and `dns.fallback-filter.geoip`. |
 | `mmdb-download-url` | `string` | `https://github.com/Loyalsoldier/geoip/releases/latest/download/Country.mmdb` | Download URL used when `mmdb` is missing or refreshed via `POST /configs/geo`. |
-| `asn-mmdb` | `string` | `None` | ASN MMDB database path. |
+| `asn-mmdb` | `string` | `None` | ASN MMDB database path. Required by `IP-ASN` routing rules (when unset, ClashRS logs a warning and `IP-ASN` rules never match). |
 | `asn-mmdb-download-url` | `string` | `https://git.io/GeoLite2-ASN.mmdb` | Download URL for `asn-mmdb`. |
 | `geosite` | `string` | `None` (`geosite.dat` in `--compatibility`) | GeoSite database path. Required by `GEOSITE` rules. |
-| `geosite-download-url` | `string` or `list[string]` | Loyalsoldier `v2ray-rules-dat` jsDelivr + GitHub mirror list | Single URL or ordered mirror list (non-empty). |
-| `hosts` | `map[domain -> IP]` | `{}` | Static domain-to-IP mappings used when `dns.use-hosts: true`. `localhost -> 127.0.0.1` is always built in. |
+| `geosite-download-url` | `string` or `list[string]` | Loyalsoldier `v2ray-rules-dat` (Fastly jsDelivr -> GitHub Releases) | Single URL or ordered mirror list (non-empty). The default mirror list tries Fastly jsDelivr first (20s timeout) and falls back to GitHub Releases. |
+| `hosts` | `map[domain -> IP \| list[IP]]` | `{}` | Static domain-to-IP mappings used when `dns.use-hosts: true`. Accepts a single IP or a list of IPs (such as dual-stack `[192.0.2.1, 2001:db8::1]`; see [`OneOrMany`](types.md#oneormany)). Invalid entries are skipped with a warning. `localhost -> 127.0.0.1` is always built in. |
 
 ### `profile`
 
@@ -82,8 +86,8 @@ Controls persistent local caches stored inside `-d`:
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `store-selected` | `bool` | `true` | Persist `select` proxy group choices to `cache.db` (`clash-rs-cache.db` in `--compatibility` mode). |
-| `store-fake-ip` | `bool` | `false` | Persist Fake-IP mappings to disk. When `false`, uses an in-memory store (capacity 1,000). |
-| `store-smart-stats` | `bool` | `true` | Persist `smart` proxy group scoring statistics every 30 seconds. |
+| `store-fake-ip` | `bool` | `false` | Persist Fake-IP mappings to disk. When `false`, uses an in-memory store sized to the lease count of each fake-IP pool, capped at **`262,144` (`1 << 18`) per address family**. |
+| `store-smart-stats` | `bool` | `true` | Persist `smart` proxy group scoring statistics every 30 seconds. `false` is strictly honored (neither loads nor writes smart stats). Cache flushes immediately before config reload and on graceful shutdown without clobbering disabled sections. |
 
 ```yaml
 profile:
@@ -99,8 +103,8 @@ Optional buffer and runtime tuning knobs:
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `tcp-buffer-size` | `usize` (bytes) | `65536` (64 KiB) | Bidirectional TCP relay copy buffer size. |
-| `anytls-duplex-buffer-size` | `usize` (bytes) | `16384` (16 KiB) | Internal duplex pipe buffer size for AnyTLS. |
-| `anytls-relay-buffer-size` | `usize` (bytes) | `4096` (4 KiB) | Read buffer size for AnyTLS relay loops. |
+| `anytls-duplex-buffer-size` | `usize` (bytes) | `262144` (256 KiB) | Internal duplex pipe buffer size for AnyTLS. |
+| `anytls-relay-buffer-size` | `usize` (bytes) | `32768` (32 KiB) | Read buffer size for AnyTLS relay loops. |
 | `closed-flows-cap` | `usize` | `50` | Ring-buffer capacity for closed flow records returned by `/flows`. |
 | `ignore-resolve-fail` | `bool` | `false` | Accepted for config compatibility (currently unused at runtime). |
 

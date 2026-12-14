@@ -94,18 +94,16 @@ This single pattern delivers three guarantees:
 
 When a stream or datagram wrapper needs one background driver task (for example, bridging an async protocol engine to `AsyncRead`/`AsyncWrite` or `Stream`/`Sink`), wrap its `JoinHandle` in `tokio_util::task::AbortOnDropHandle`.
 
-Both `clash-lib/src/proxy/naive/stream.rs` and `clash-lib/src/proxy/naive/datagram.rs` follow this pattern:
+Both `clash-lib/src/proxy/naive/stream.rs` (which holds `task: Option<AbortOnDropHandle<io::Result<()>>>`) and `clash-lib/src/proxy/naive/datagram.rs` follow this pattern. In `naive/datagram.rs`, the UDP driver task is attached to `ChannelDatagram<WindPacket, WindPacket>` via `.with_guard(task)`:
 
 ```rust
-pub(super) struct Datagram {
-    tx: PollSender<WindPacket>,
-    rx: mpsc::Receiver<WindPacket>,
-    local_addr: SocksAddr,
-    _task: AbortOnDropHandle<()>,
-}
+let task = AbortOnDropHandle::new(tokio::spawn(async move {
+    // ... drive engine.outbound.handle_udp_with_deadline(...) until cancel ...
+}));
+ChannelDatagram::with_codec(tx, rx, encode, decode).with_guard(task)
 ```
 
-As soon as the caller drops `Datagram` (even during an error unwind or parent task cancellation), `_task` aborts the background UDP worker automatically. Pair this with a `CancellationToken` when the worker also needs to stop in response to a shared outbound shutdown signal.
+As soon as the caller drops the returned `ChannelDatagram` (even during an error unwind or parent task cancellation), the attached `AbortOnDropHandle` aborts the background UDP worker automatically. Pair this with a `CancellationToken` when the worker also needs to stop in response to a shared outbound shutdown signal.
 
 ### 3. Scope-Bound Concurrency via `tokio::select!`
 

@@ -88,6 +88,9 @@ Each tool declares `readOnlyHint`; admin tools set `destructiveHint: true`, so c
 | `select_proxy`, `set_mode`, `close_connections`, `flush_dns_cache`, `update_config`, `update_proxy_provider`, `update_rule_provider` | write | Runtime changes; `update_config` is not written to the config file |
 | `reload_config`, `restart`, `update_geo_databases` | admin | Reload from a file or YAML text, restart the process, refresh geo databases |
 
+!!! note "Local process privacy"
+    To avoid exposing local process details to AI models, MCP read tools omit `metadata.process` and `metadata.processPath` from `list_connections`, and redact `PROCESS-NAME` / `PROCESS-PATH` rule payloads (including inside `AND`/`OR`/`NOT` composites) to `""` across `list_rules`, `explain_route`, `list_connections`, `get_flows`, `list_connection_failures`, and `suggest_rules`.
+
 ### Rule Suggestions
 
 ClashRS keeps the last 512 failed outbound connects, TCP and UDP. `suggest_rules` groups them, together with connections that sent data but never received any, by domain suffix and outbound. It returns `DOMAIN-SUFFIX` or `IP-CIDR` rule lines, the target to send them to (a proxy group for traffic that fails through DIRECT, DIRECT for traffic that fails through a proxy), and the index of the rule to insert them above. With `verify: true` it opens one test connection through DIRECT and one through the proxy group, without touching proxy health or delay history.

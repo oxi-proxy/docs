@@ -13,7 +13,7 @@ MATCH,TARGET[,OPTIONS...]
 - **不存在** `REJECT-DROP`、`PASS`、`COMPATIBLE`。
 - **不支持** `sub-rules` 与 `script`。
 
-## 支持的全部规则类型（共 18 类）
+## 支持的全部规则类型（共 19 类）
 
 | 规则关键字 | 别名 | 匹配规则与语义 | 是否触发 DNS 解析 |
 | --- | --- | --- | --- |
@@ -21,24 +21,29 @@ MATCH,TARGET[,OPTIONS...]
 | `DOMAIN-SUFFIX` | — | 域名后缀匹配（匹配自身及 `.suffix` 子域，不会误匹配 `fakegoogle.com`）。 | 否 |
 | `DOMAIN-KEYWORD` | — | 域名子串包含匹配（大小写不敏感）。 | 否 |
 | `DOMAIN-REGEX` | — | Rust 正则匹配域名（默认大小写不敏感）。 | 否 |
-| `GEOSITE` | — | 匹配 `geosite` 数据库分类；支持 `!code` 取反与 `code@attr` 属性过滤（大小写不敏感）。 | 否 |
+| `GEOSITE` | — | 匹配 `geosite` 数据库分类；支持 `!code` 取反与 `code@attr` 属性过滤（大小写不敏感）。未配置 `geosite` 数据库或分类不存在时记录警告并降级为不匹配（见下文）。 | 否 |
 | `GEOIP` | — | 匹配 `mmdb` 中的国家代码（如 `CN`）；无内置 `PRIVATE` 特判，完全依赖 MMDB 数据。 | 是（除非带 `no-resolve`） |
+| `IP-ASN` | — | 匹配目标自治系统号（`IP-ASN,<asn>,<TARGET>[,no-resolve][,interface=<name>]`）。仅接受纯数字 ASN（如 `62041`，`AS62041` 会被拒绝）；依赖顶层 `asn-mmdb`（未配置时记录警告且永不匹配）；同样支持用于 `classical` 规则提供者。 | 是（除非带 `no-resolve`） |
 | `IP-CIDR` | `IP-CIDR6` | 匹配目标 IPv4 / IPv6 CIDR（两个关键字均可同时匹配 v4/v6）。 | 是（除非带 `no-resolve`） |
 | `SRC-IP-CIDR` | — | 匹配客户端源 IP CIDR（`sess.source.ip()`）。 | 否 |
 | `SRC-PORT` | `SRC-PORT-RANGE` | 匹配源端口：单端口（`80`）、范围（`8000-8080` 或 `8000:8080`）或 `/` 分隔多段（`80/443/8000-8080`）。 | 否 |
 | `DST-PORT` | `DST-PORT-RANGE`、`PORT-RANGE` | 匹配目标端口，语法同 `SRC-PORT`。 | 否 |
 | `IN-TYPE` | — | 匹配入站类型（大小写不敏感）：`HTTP`、`HTTPCONNECT`/`HTTP-CONNECT`、`SOCKS`/`SOCKS5`、`TUN`、`TPROXY`、`REDIR`、`TUNNEL`、`SHADOWSOCKS`/`SS`、`ANYTLS`、`HYSTERIA2`/`HY2`、`IGNORE`/`INNER`。 | 否 |
 | `IN-USER` | — | 精确匹配入站认证用户名（`sess.inbound_user`，如 SS2022/AnyTLS/Hysteria2 多用户），payload 不可为空。 | 否 |
-| `PROCESS-NAME` | — | 精确匹配本机进程名（支持 Linux / macOS / Windows，其余平台恒为 `false`）。 | 否 |
-| `PROCESS-PATH` | — | 对进程名/路径执行子串包含匹配（Linux / macOS / Windows）。 | 否 |
+| `PROCESS-NAME` | — | 精确匹配本机进程名（通过 `listeners` 支持 Linux / macOS / Windows / FreeBSD / OpenBSD / NetBSD，其余平台恒为 `false`）。Windows 下为 ASCII 大小写不敏感，Unix 下区分大小写。 | 否 |
+| `PROCESS-PATH` | — | 精确匹配本机可执行文件的**完整路径**（不是子串匹配，也不匹配裸进程名）。支持平台与大小写规则同 `PROCESS-NAME`。 | 否 |
 | `NETWORK` | — | 匹配传输层协议：`TCP`/`tcp` 或 `UDP`/`udp`。 | 否 |
 | `RULE-SET` | — | 引用 [`rule-providers`](providers.md#rule-providers) 中定义的规则集。 | `domain` 不解析；`ipcidr`/`classical` 默认解析，带 `no-resolve` 时不解析 |
-| `AND` / `OR` / `NOT` | — | 支持任意层嵌套的逻辑组合规则（见下文）。 | 任一子规则需解析时触发 |
+| `AND` / `OR` / `NOT` | — | 支持最多 100 层括号嵌套的逻辑组合规则（见下文）。 | 任一子规则需解析时触发 |
 | `MATCH` | — | 兜底匹配所有剩余流量（`MATCH,TARGET[,interface=<name>]`）。 | 否 |
+
+!!! note "`PROCESS-PATH` 与 `GEOSITE` 行为补充"
+    - **相对路径或片段形式的 `PROCESS-PATH`**：不以 `/`、`\\` 或 `<drive>:\` / `<drive>:/` 开头的值为兼容性仍允许加载，但会在启动、重载及 `-t` 校验时输出警告（因 `PROCESS-PATH` 执行完整路径精确匹配）。
+    - **缺失 `GEOSITE` 数据库或分类**：ClashRS 会记录警告并将该规则降级为不匹配而不会 panic；在 `AND`/`OR`/`NOT` 组合规则中，不可用的 `GEOSITE` 叶节点会使外层组合规则整体失效，从而避免 `NOT,((GEOSITE,missing))` 反向命中为 `true`。
 
 !!! warning "不支持的规则类型"
     以下规则类型在 ClashRS 中**不存在**，配置加载时会直接报 `unsupported rule type`：
-    `DOMAIN-WILDCARD`、`IN-PORT`、`IN-NAME`、`IN-IP`、`PROCESS-NAME-REGEX`、`PROCESS-PATH-REGEX`、`UID`、`DSCP`、`IP-ASN`、`IP-SUFFIX`、`SRC-GEOIP`、`SRC-IP-ASN`、`SRC-IP-SUFFIX`、`SUB-RULE`、`SCRIPT`、`FINAL`（请改用 `MATCH`）。
+    `DOMAIN-WILDCARD`、`IN-PORT`、`IN-NAME`、`IN-IP`、`PROCESS-NAME-REGEX`、`PROCESS-PATH-REGEX`、`UID`、`DSCP`、`IP-SUFFIX`、`SRC-GEOIP`、`SRC-IP-ASN`、`SRC-IP-SUFFIX`、`SUB-RULE`、`SCRIPT`、`FINAL`（请改用 `MATCH`）。
 
 ## 规则修饰符（Options）
 
@@ -46,7 +51,7 @@ MATCH,TARGET[,OPTIONS...]
 
 1. **`no-resolve`**
    - 遇到域名目标时不触发 DNS 解析。
-   - 仅允许用于 `GEOIP`、`IP-CIDR`、`IP-CIDR6`、`SRC-IP-CIDR` 与 `RULE-SET`。
+   - 仅允许用于 `GEOIP`、`IP-ASN`、`IP-CIDR`、`IP-CIDR6`、`SRC-IP-CIDR` 与 `RULE-SET`。
 2. **`interface=<iface_name>`**
    - 可用于任意顶层规则（含 `MATCH` 与 `AND`/`OR`/`NOT`，**不可**写在逻辑组合内部子规则上）。
    - 命中规则后将出站 socket 绑定到指定网卡（找不到该网卡时记录警告并回退默认网卡）。
@@ -64,7 +69,8 @@ rules:
 ```
 
 - `NOT` 必须恰好包含 **1 个** 子表达式。
-- 若复合规则构造失败，ClashRS 会打印错误并出于安全回退为 `MATCH,REJECT`。
+- 最大括号嵌套深度为 **100 层**（超出时返回 `InvalidConfig` 错误）。
+- 格式错误的复合规则、非法规则、缺失的 `RULE-SET` 引用以及格式错误的规则提供者 URL 会**直接导致配置加载或重载报错失败**，不再静默回退为 `MATCH,REJECT` 或导致进程异常终止。
 
 ## 配置示例
 

@@ -16,7 +16,7 @@
     ```
 
     !!! note "Windows TUN 依赖说明"
-        在 Windows 上使用标准构建启用 TUN 时，需以管理员身份运行，并将对应架构的 [`wintun.dll`](https://wintun.net/) 放在 `clash-rs.exe` 同级目录下。若自行通过 MSVC 编译，也可启用 `--features wintun-embed` 将 Wintun 直接内嵌进可执行文件。
+        在 Windows 上启用 TUN 需以管理员身份运行 `clash-rs.exe`。在 Windows MSVC（`x86`、`x64`、`ARM64`）的 TUN 构建中，Wintun 会**自动内嵌**到可执行文件中，无需额外放置 DLL；非 MSVC 的 Windows 构建需将对应架构的 [`wintun.dll`](https://wintun.net/) 放在 `clash-rs.exe` 同级目录下。
 
 === "Docker 运行"
 
@@ -33,7 +33,7 @@
       -d /etc/clash -c config.yaml
     ```
 
-    如在 Linux 容器内启用 TUN，还需附加 `--cap-add NET_ADMIN --device /dev/net/tun`。
+    该镜像基于 distroless Debian 13，默认执行 `CMD ["-d", "/root/.config/clash/"]`，并内置了 `/usr/bin/yq`。如在 Linux 容器内启用 TUN，还需附加 `--cap-add NET_ADMIN --device /dev/net/tun`。
 
 === "从源码编译"
 
@@ -42,7 +42,7 @@
     - Rust 工具链（Edition 2024）
     - `cmake`（3.29 及以上）
     - `libclang`（LLVM）
-    - `protoc`（用于生成 GeoData Protobuf 代码）
+    - Node.js / `npm`（启用默认 `dashboard` 特性时需要；如不构建内置面板，可传入 `--no-default-features --features standard` 跳过 Node.js 依赖）
     - `nasm`（仅 Windows 需要）
 
     ### 编译命令
@@ -51,10 +51,10 @@
     git clone https://github.com/oxi-proxy/clash-rs.git
     cd clash-rs
 
-    # 标准 Release 构建（默认特性：standard、aws-lc-rs、dashboard）
+    # 标准 Release 构建（默认特性：standard、dashboard）
     cargo build --release
 
-    # Plus 构建（额外包含 Tor / onion 出站）
+    # Plus 构建（额外包含 Tor / onion 与 WebAssembly 出站插件）
     cargo build --release --features plus
 
     # 包含静态 Cronet 的 Naive 出站构建
@@ -65,11 +65,12 @@
 
 | 特性名 | 包含能力 |
 | --- | --- |
-| `default`（`clash-bin`） | `standard`、`aws-lc-rs`、`dashboard` |
+| `default`（`clash-bin`） | `standard`、`dashboard`（`aws-lc-rs` 已无条件作为唯一加密后端） |
 | `standard` | `shadowsocks`、`tuic`、`ssh`、`shadowquic`、`wireguard`、`tailscale`、`zero_copy`、`tproxy`、`tun`、`redir`、`mcp` |
-| `plus` | `standard` 全部能力 + `onion`（Tor） |
+| `plus` | `standard` 全部能力 + `onion`（Tor）+ `plugin`（WebAssembly 出站插件） |
+| `plugin` | 基于 Wasmtime 的 WebAssembly 出站协议插件 |
+| `perf` | `plus` 全部能力 + `jemallocator`（Windows MSVC 上自动跳过 `jemallocator`） |
 | `naive` / `naive-static` / `naive-download` | Naive 出站（基于 Cronet）；**默认未启用** |
-| `wintun-embed` | Windows MSVC 构建内嵌 `wintun.dll` |
 | `telemetry` | OpenTelemetry / Jaeger 链路追踪导出 |
 
 ## 编写最小配置
@@ -105,7 +106,7 @@ rules:
 ```
 
 !!! tip "自动创建默认模板"
-    在非 `--service-mode` 模式下，如果指定的配置文件尚不存在，ClashRS 会自动生成一个仅包含 `port: 7890` 的默认配置文件。
+    正常启动时，如果指定的配置文件尚不存在，ClashRS 会自动生成一个仅包含 `port: 7890` 的默认配置文件。注意：使用 `-t` / `--test-config` 校验配置时**不会**自动创建该文件，若配置文件缺失会直接以退出码 `1` 失败退出。
 
 ## 校验并启动
 

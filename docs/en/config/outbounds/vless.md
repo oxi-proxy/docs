@@ -12,7 +12,7 @@ For transport block details (`ws-opts`, `h2-opts`, `grpc-opts`, `xhttp-opts`, `r
 | --- | --- | --- | --- | --- | --- |
 | `name`, `server`, `port`, `connect-via` | `dialer-proxy` | Common | Yes (except `connect-via`) | — | Standard outbound options. |
 | `uuid` | — | `string` | Yes | — | Standard UUID. |
-| `udp` | — | `bool` | No | `true` | Enable UDP relay. |
+| `udp` | — | `bool` | No | `true` | Enable UDP relay (uses per-destination associations, up to 256 destinations per client socket). |
 | `tls` | — | `bool` | No | `false` | Enable standard TLS (overridden by `reality-opts` if present). |
 | `skip-cert-verify` | — | `bool` | No | `false` | Skip TLS certificate verification. |
 | `server-name` | `servername` | `string` | No | `ws-opts.headers.Host` → `xhttp-opts.host` → `server` (or `server` for REALITY) | TLS / REALITY SNI. |
@@ -21,7 +21,7 @@ For transport block details (`ws-opts`, `h2-opts`, `grpc-opts`, `xhttp-opts`, `r
 | `h2-opts` | — | [`H2Opt`](../types.md#h2-opts) | When `network: h2` | `None` | HTTP/2 options. |
 | `grpc-opts` | — | [`GrpcOpt`](../types.md#grpc-opts) | When `network: grpc` | `None` | gRPC options. |
 | `xhttp-opts` | `splithttp-opts` | [`XhttpOpt`](../types.md#xhttp-opts) | Optional for `xhttp`/`splithttp` | Default `XhttpOpt` | XHTTP / SplitHTTP options. |
-| `reality-opts` | — | [`RealityOpt`](../types.md#reality-opts) | No | `None` | Enables TLS REALITY (`public-key`, `short-id`). |
+| `reality-opts` | — | [`RealityOpt`](../types.md#reality-opts) | No | `None` | Enables TLS REALITY (`public-key` required; `short-id` optional, defaults to `""`). |
 | `flow` | — | `string` | No | `None` | Recognizes `"xtls-rprx-vision"` (applied to TCP streams only; UDP does not use Vision). |
 | `client-fingerprint` | — | `string` | No | `None` | **Not yet implemented** (uTLS): accepted in YAML but ignored with a warning. |
 | `tls-cert`, `tls-key` | — | `string` | No | `None` | Paired mTLS client certificate/key (non-REALITY TLS only). |

@@ -8,19 +8,23 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 
 - 以冒号开头的地址（如 `:9090`）会自动补全为 `127.0.0.1:9090`。
 - **非回环地址强制安全检查**：监听任何非本机回环地址（如 `0.0.0.0:9090`）时，**必须同时设置**非空 `secret` 和 CORS 允许来源（`external-controller-cors` 或 `cors-allow-origins`），否则控制接口会拒绝启动。
-- **鉴权**：配置非空 `secret` 后，HTTP 请求需携带 `Authorization: Bearer <secret>`，WebSocket 握手亦支持 `?token=<secret>`。`/ui`、`/ui/*` 以及带 `Origin` 头的 `OPTIONS` 预检请求免鉴权。启用 MCP 时，`/mcp` 还接受本机 AI 智能体的 OAuth 访问令牌；OAuth 端点不校验 secret，但只响应回环地址，详见 [MCP 与 AI 助手](mcp.md)。
-- **CORS**：允许方法为 `GET`、`POST`、`PUT`、`PATCH`（注意：当前未包含 `DELETE`），允许请求头 `Authorization` 与 `Content-Type`，默认开启 `allow-private-network: true`。
+- **鉴权**：配置非空 `secret` 后，HTTP 请求需携带 `Authorization: Bearer <secret>`，WebSocket 握手亦支持 `?token=<secret>`。密钥采用恒定时间比较（`aws_lc_rs`），且 debug/trace 日志会自动剥离 `?token=` 查询参数。`/ui`、`/ui/*` 以及带 `Origin` 头的 `OPTIONS` 预检请求免鉴权。启用 MCP 时，`/mcp` 还接受本机 AI 智能体的 OAuth 访问令牌；OAuth 端点不校验 secret，但只响应回环地址，详见 [MCP 与 AI 助手](mcp.md)。
+- **CORS**：允许方法为 `GET`、`POST`、`PUT`、`PATCH` 与 `DELETE`，允许请求头 `Authorization` 与 `Content-Type`，默认开启 `allow-private-network: true`。
+- **跨站 `Origin` 与 DNS 重绑定（`Host`）防护**：
+  - 对 TCP 监听上的所有 HTTP 与 WebSocket 请求生效（不带 `Origin` 头的非浏览器客户端不受 `Origin` 校验影响）。
+  - **默认 `Origin` 策略**（未显式配置 CORS 来源时）：配置非空 `secret` 时默认允许 `*`；未配置 `secret`（仅限回环监听）时**仅允许**回环来源（`localhost`、`*.localhost`、`127.0.0.1`、`[::1]`）。被拒绝的来源会收到 `403 Forbidden`（`"forbidden origin"`）。
+  - **DNS 重绑定（`Host`）校验**：在未设置 `secret` 且未配置 `*` 来源的回环监听上启用，拒绝非回环且不匹配已配置来源主机的 `Host` 请求头并返回 `403 Forbidden`（`"forbidden host"`）；设置 `secret` 后自动关闭，以便反向代理正常工作。
 
 ### IPC 监听（`external-controller-ipc` / `--controller-ipc`）
 
 - **Unix**：Unix Domain Socket（自动创建父目录，绑定前自动清理同名旧 socket 文件）。
-- **Windows**：Named Pipe（如 `\\.\pipe\clash-rs`），通过 SDDL 安全描述符控制访问权限（`--controller-pipe-sddl` 或 `LISTEN_NAMEDPIPE_SDDL`，默认 `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)`）。
+- **Windows**：Named Pipe（如 `\\.\pipe\clash-rs`），通过 SDDL 安全描述符控制访问权限（`--controller-pipe-sddl` 或 `LISTEN_NAMEDPIPE_SDDL`，默认 `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)`）。在服务已连接客户端的同时持续保持可用的监听实例以支持并发连接。
 - **无 Token 鉴权**：IPC 依赖操作系统文件/管道权限，不使用 `secret`。
-- 可与 TCP 控制器同时启用。
+- **独立运行**：TCP 与 IPC 控制器相互独立运行，其中任一监听失败不会停止另一个。
 
 ### MCP（`mcp.enable`）
 
-默认（`mcp.enable: true`）情况下，控制器还会提供 MCP 端点 `/mcp`、AI 智能体登录用的 OAuth 端点，以及管理已授权智能体的 `/mcp/clients`。这些路由有单独的 CORS 规则：额外允许 `DELETE` 方法和 `MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name` 请求头。详见 [MCP 与 AI 助手](mcp.md)。
+默认（`mcp.enable: true`）情况下，控制器还会提供 MCP 端点 `/mcp`、AI 智能体登录用的 OAuth 端点，以及管理已授权智能体的 `/mcp/clients`。这些路由有单独的 CORS 规则，额外允许 `MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name` 请求头。详见 [MCP 与 AI 助手](mcp.md)。
 
 ### WebSocket 路径自动重写
 
@@ -36,30 +40,35 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | --- | --- | --- |
 | `GET` | `/` | 欢迎/存活接口，返回 `{"hello": "clash-rs"}`。 |
 | `GET` | `/version` | 返回 `{"version": "<version>", "meta": false}`（非空时附带 `commit`）。 |
-| `POST` | `/restart` | 1 秒后重启进程（保留原命令行参数与环境变量），返回 `{"status": "ok"}`。**`--service-mode` 下返回 `409 Conflict` 拒绝重启。** |
+| `POST` | `/restart` | 1 秒后重启进程（保留原命令行参数、环境变量及初始启动工作目录，在 `--compatibility` 下尤为重要）。返回 `{"status": "ok"}`；嵌入式运行时返回 `404 Not Found`；升级进行中返回 `409 Conflict`。 |
+| `POST` | `/upgrade` | 从 GitHub Releases 下载并原地升级二进制（校验 SHA-256 与 `-V`，备份旧程序至 `<exe>.old`，1 秒后重启）。详见下方说明。 |
 | `GET` | `/ui`、`/ui/`、`/ui/{*path}` | 提供 `external-ui` 静态资源；未配置或为空时回退至内置面板（`dashboard` 特性）。免鉴权。 |
+
+!!! note "`POST /upgrade` 参数与状态码"
+    - **查询参数**：`channel`（`""`、`"auto"` 或 `"release"`）与 `force=true`（即使已是最新版本也强制重新安装）。
+    - **状态码**：`200 OK`（升级校验通过并已安排重启）、`400 Bad Request`（无效 `channel`）、`404 Not Found`（嵌入式运行）、`409 Conflict`（已有升级正在进行）、`500 Internal Server Error`（未传 `force=true` 时已是最新版，或下载/校验/安装失败）。
 
 ### 配置与 GeoData
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/configs` | 获取当前运行配置摘要（含端口、`bind-address`、`mode`、`log-level`、`ipv6`、`unified-delay`、`allow-lan`、`listeners`、`lan-ips`、`dns-listen`）。 |
-| `PUT` | `/configs` | 全量重载配置。JSON 体 `{"path"?: string, "payload"?: string}`：提供 `payload` 时直接解析 YAML；否则若 `path` 非空经 `SafePaths` 校验后加载；均为空时重载启动配置文件。成功返回 `204 No Content`。 |
-| `PATCH` | `/configs` | 运行时局部修改 `port`、`socks-port`、`redir-port`、`tproxy-port`、`mixed-port`、`bind-address`、`mode`、`log-level`、`ipv6`、`unified-delay`、`allow-lan`；修改端口/绑定地址会自动重启入站监听器。返回 `202 Accepted`。 |
-| `POST` | `/configs/geo` | 在线更新 GeoData（Country MMDB / ASN MMDB / GeoSite；60 秒超时，原子替换与回滚）并清空 DNS 缓存。返回 `204 No Content`。 |
+| `PUT` | `/configs` | 全量重载配置（兼容 Mihomo 可选查询参数 `?force=`）。JSON 体 `{"path"?: string, "payload"?: string}`：提供 `payload` 时直接解析 YAML；否则若 `path` 非空经 `SafePaths` 校验后加载；均为空时重载启动配置文件。等待重载完成后返回：成功 `204 No Content`，失败返回 `500` 及 `{"message": "..."}`。 |
+| `PATCH` | `/configs` | 运行时局部修改 `port`、`socks-port`、`redir-port`、`tproxy-port`、`mixed-port`、`bind-address`、`mode`、`log-level`、`ipv6`、`unified-delay`、`allow-lan`；`allow-lan` 实时生效无需重启监听器，端口/绑定地址变更仅重启受影响的监听器。返回 `202 Accepted`。 |
+| `POST` | `/configs/geo` | 在线更新 GeoData（Country MMDB / ASN MMDB / GeoSite；60 秒超时，原子替换与回滚）并清空 DNS 缓存。更新成功返回 `204 No Content`，未配置任何 GeoData 源时返回 `200 OK` 及 `{"updated": false}`，出错返回 `500`。 |
 | `POST` | `/upgrade/geo` | `POST /configs/geo` 的 Mihomo 兼容别名。 |
 
 ### 代理与代理组
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/proxies` | 获取所有代理与代理组（`{"proxies": {...}}`）。 |
-| `GET` | `/proxies/{name}` | 获取单个代理或代理组详情（不存在返回 `404`）。 |
+| `GET` | `/proxies` | 获取所有代理与代理组（`{"proxies": {...}}`）。响应中会省略代理凭据（`password`、`uuid`）。 |
+| `GET` | `/proxies/{name}` | 获取单个代理或代理组详情（不存在返回 `404`）。响应中会省略代理凭据（`password`、`uuid`）。 |
 | `PUT` | `/proxies/{name}` | 切换 `select` 组选中节点（或锁定/解锁 `url-test` 组）。请求体 `{"name": "<target>"}`；开启 `profile.store-selected` 时自动持久化。返回 `202 Accepted`。 |
 | `GET` | `/proxies/{name}/delay` | 单节点/代理组测速。必填参数：`?url=<test_url>&timeout=<ms>`。返回 `{"delay": <ms>, "overall": <ms>}`。 |
 | `GET` | `/group` | 获取所有代理组列表（`{"proxies": [...]}`）。 |
 | `GET` | `/group/{name}` | 获取单个代理组详情（非组或不存在返回 `404`）。 |
-| `GET` | `/group/{name}/delay` | 对指定代理组及其所有成员测速。必填参数：`?url=<test_url>&timeout=<ms>`。返回 `{"<group_name>": <ms>}`。 |
+| `GET` | `/group/{name}/delay` | 对指定代理组及其所有成员测速。参数：`?url=<test_url>&timeout=<ms>`（若代理组自身未配置测速 URL 或为空，则回退使用 `?url=`）。返回 `{"<group_name>": <ms>}`。 |
 
 ### 提供者（Providers）
 
@@ -86,9 +95,9 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | `DELETE` | `/connections` | 关闭所有活跃连接。 |
 | `DELETE` | `/connections/{id}` | 按 UUID 关闭单个连接。 |
 | `GET` | `/flows` | **ClashRS 扩展接口**：按 `(dst_host, dst_port, protocol)` 聚合流统计。参数：`?top=<1..=500>`（默认 `20`）、`?include_closed=<bool>`（默认 `true`）；WebSocket 升级支持 `?interval=<secs>`（默认 `5`）。 |
-| `GET` | `/memory` | HTTP 返回 `{"inuse": <bytes>, "oslimit": <bytes>}`；WebSocket 周期推送（可选 `?interval=<secs>`，默认 `1`；WS 路径下 `oslimit` 固定 `0`）。 |
+| `GET` | `/memory` | HTTP 返回 `{"inuse": <bytes>, "oslimit": <bytes>}`；WebSocket 按周期推送且 `oslimit` 与 HTTP 一致（可选 `?interval=<secs>`，默认 `1`；`?interval=0` 会钳制为 `1` 秒）。 |
 | `GET`（WS） | `/traffic`（或 `/ws/traffic`） | WebSocket 每秒推送实时速率 `{"up": <B/s>, "down": <B/s>}`。 |
-| `GET`（WS） | `/logs`（或 `/ws/logs`） | WebSocket 推送实时 `LogEvent` JSON 日志流。 |
+| `GET`（WS） | `/logs`（或 `/ws/logs`） | WebSocket 推送实时 `LogEvent` JSON 日志流（消费滞后时跳过旧条目而非关闭连接）。 |
 | `GET` | `/user-stats` | **ClashRS 扩展接口**：返回并清零自上次调用以来按 `inboundUser` 累计的流量（`{"<user>": {"upload": <bytes>, "download": <bytes>}}`）。 |
 
 ### 缓存与 DNS

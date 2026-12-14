@@ -22,6 +22,7 @@
 
     ```yaml
     tproxy-port: 7893
+    allow-lan: true # 作为局域网透明网关时必须开启
     routing-mark: 6666
     ```
 
@@ -33,13 +34,18 @@
         type: tproxy
         listen: 0.0.0.0
         port: 7893
+        allow-lan: true # 作为局域网透明网关时必须开启
         udp: true
         dns-hijack: true
         fw-mark: 6666
     ```
 
-!!! tip "Linux 路由防环"
-    务必配置顶层 `routing-mark`（或 `fw-mark`），并在 `iptables` / `nftables` 的 `TPROXY` 规则中跳过带有该标记的数据包，避免 ClashRS 自身发出的出站流量再次回流至 `tproxy-port`。
+!!! warning "`tproxy` 强制校验 `allow-lan`（破坏性变更）"
+    `tproxy` 在 TCP 与 UDP 上均强制校验 `allow-lan`。当 `allow-lan: false`（默认）时，仅接受本机自身发出的流量；若将 ClashRS 作为**局域网透明网关**，必须设置 `allow-lan: true`（在顶层或在 `tproxy` 监听器上配置）。
+
+!!! tip "Linux 路由防环与自环保护"
+    - 务必配置顶层 `routing-mark`（或 `fw-mark`），并在 `iptables` / `nftables` 的 `TPROXY` 规则中跳过带有该标记的数据包，避免 ClashRS 自身发出的出站流量再次回流至 `tproxy-port`。
+    - **内置自环保护**：`tproxy`（TCP 与 UDP，在 DNS 劫持之后检查）和 `redir`（TCP）会自动丢弃目标为监听器自身绑定端口且目标地址为本机任意网卡地址、回环地址或 IPv4 子网广播地址的连接。
 
 ## Redir 入站（`type: redir`）
 

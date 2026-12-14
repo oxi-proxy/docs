@@ -13,8 +13,8 @@ ClashRS 既可以配合桌面图形客户端与基于 `clash-ffi` 的移动应�
 ClashRS 已针对 Clash Verge 的配置与 Windows TUN 参数提供兼容支持：
 
 1. 在 Clash Verge 内核设置中选择 **ClashRS** 内核。
-2. 若使用 **Clash Verge Service**（服务模式），请将配置文件及所有引用的外部文件（GeoData、Provider、证书等）放在服务运行目录内，因为服务模式会强制开启 [安全路径约束](../guides/compatibility.md#safe-paths)。
-3. 在 Windows 上开启 **TUN** 时，无论界面中选择哪种协议栈选项（`system`、`gvisor`、`mixed`），ClashRS 均统一使用内置 Rust 网络协议栈；只要 `wintun.dll` 存在或已内嵌即可直接工作。
+2. 请将配置文件及所有引用的外部文件（GeoData、Provider、证书等）放在工作目录内（或通过 `SAFE_PATHS` 放行额外根目录），因为 ClashRS 默认启用 [安全路径约束](../guides/compatibility.md#safe-paths)。
+3. 在 Windows 上开启 **TUN** 时，无论界面中选择哪种协议栈选项（`system`、`gvisor`、`mixed`），ClashRS 均统一使用内置 Rust 网络协议栈；Windows MSVC 构建会自动内嵌 Wintun（其他 Windows 构建需提供 `wintun.dll`）。
 
 ### clash-rs-desktop（概念验证）
 
@@ -42,7 +42,14 @@ secret: "change-me"
 
 启动后在浏览器访问 `http://127.0.0.1:9090/ui/` 即可。
 
-面板还提供 **AI 助手**页面，可接入 Claude 或任意 OpenAI 兼容模型，并通过 MCP 操作内核。详见 [MCP 与 AI 助手](../guides/mcp.md#ai-assistant-in-the-dashboard)。
+内置面板主要功能：
+
+- **双语界面**：支持在英文与简体中文（`zh-CN`）之间切换。
+- **设置**：展示内核版本与短 Git 提交 SHA，提供 **更新 GeoData**（`POST /configs/geo`）、**内核升级**（`POST /upgrade`）与 **MCP** 已授权智能体管理。
+- **DNS**：支持一键**清空 DNS 缓存**与**清空 Fake-IP 池**。
+- **代理**：统一风格的节点卡片，带协议徽章、可点击的单节点延迟测试、最近 5 次测速柱状历史、失败时置灰显示 **Down** 状态，以及代理组标题延迟与当前选中成员同步。
+- **连接**：支持点击表头排序（鼠标悬停时冻结行顺序便于查看）。
+- **AI 助手**：可接入 Claude 或任意 OpenAI 兼容模型，并通过 MCP 操作内核。详见 [MCP 与 AI 助手](../guides/mcp.md#ai-assistant-in-the-dashboard)。
 
 ### 使用外置面板（`external-ui`）
 
@@ -56,7 +63,7 @@ external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-
 ```
 
 - `external-ui` 相对于工作目录（`-d`）解析，并受安全路径检查约束。
-- 当目录不存在或为空且配置了 `external-ui-url` 时，ClashRS 会自动下载并解压（支持 `.zip` 与 `.tgz`）。
+- 当目录不存在或为空且配置了 `external-ui-url` 时，ClashRS 会自动下载并解压（支持 `.zip` 与 `.tgz`）。解压 `.tgz` 压缩包时，会自动剥离单一顶层公共目录（如 `dist/` 或 `./dist/`，即使该目录本身拥有独立 tar 条目）。
 - `external-ui-url` 支持以下 URL 片段参数：
   - `#force=true`：即使目录非空也强制重新下载。
   - `#_clash_outbound=<name>`：通过指定出站代理下载面板压缩包。
