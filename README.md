@@ -26,7 +26,7 @@
 环境要求：
 
 - **Rust nightly** 工具链（用于运行 `cargo +nightly -Zscript`）
-- **[uv](https://docs.astral.sh/uv/)**（用于按需通过 `uvx` 运行固定版本的 `zensical==0.1.4`，无需手动创建虚拟环境或安装 Python 依赖）
+- **[uv](https://docs.astral.sh/uv/)**（用于按需通过 `uvx` 运行固定版本的 `zensical==0.1.6`，无需手动创建虚拟环境或安装 Python 依赖）
 
 ### 完整双语构建与校验
 
@@ -52,13 +52,13 @@ uv run python -m http.server 8000 --bind 127.0.0.1 --directory site
 
 ```sh
 # 英文
-uvx zensical==0.1.4 serve -f zensical.toml
+uvx zensical==0.1.6 serve -f zensical.toml
 
 # 简体中文
-uvx zensical==0.1.4 serve -f zensical.zh.toml
+uvx zensical==0.1.6 serve -f zensical.zh.toml
 ```
 
-> Windows 下单语言预览请追加 `--with tzdata`（例如 `uvx --with tzdata zensical==0.1.4 serve -f zensical.zh.toml`）；`build_site.rs` 已在 Windows 上自动附带该参数。单语言预览不包含另一语言目录与 `/clash/` 入口页，如需验证跨语言切换请使用上方的完整双语构建与预览流程。
+> Windows 下单语言预览请追加 `--with tzdata`（例如 `uvx --with tzdata zensical==0.1.6 serve -f zensical.zh.toml`）；`build_site.rs` 已在 Windows 上自动附带该参数。单语言预览不包含另一语言目录与 `/clash/` 入口页，如需验证跨语言切换请使用上方的完整双语构建与预览流程。
 
 ## 维护与贡献
 

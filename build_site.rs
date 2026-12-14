@@ -10,7 +10,7 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-const ZENSICAL: &str = "zensical==0.1.4";
+const ZENSICAL: &str = "zensical==0.1.6";
 const CONFIGS: &[&str] = &["zensical.toml", "zensical.zh.toml"];
 
 fn main() -> ExitCode {
