@@ -51,7 +51,7 @@ Key capabilities of the embedded dashboard:
 - **Connections**: Clickable sortable columns (hovering freezes row order).
 - **AI Assistant**: Chats with Claude or any OpenAI-compatible model and acts on the core through MCP. See [MCP & AI Assistant](../guides/mcp.md#ai-assistant-in-the-dashboard).
 
-### Using an External Dashboard (`external-ui`)
+### Using an External Dashboard (`external-ui`) { #external-ui }
 
 To serve a custom dashboard (such as Yacd or Metacubexd), configure `external-ui` and optionally `external-ui-url`:
 
@@ -70,4 +70,4 @@ external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-
 - If `external-ui` is missing or empty and no download succeeds, ClashRS falls back to the embedded dashboard (when compiled with `dashboard`).
 
 !!! warning "Exposing the Controller Beyond Localhost"
-    If `external-controller` binds to a non-loopback address (for example `0.0.0.0:9090`), ClashRS requires **both** a non-empty `secret` and explicit CORS origins (`external-controller-cors` or `cors-allow-origins`); otherwise the API server refuses to start. See [REST API & Controller](../reference/api.md).
+    Non-loopback `external-controller` bindings require both `secret` and explicit CORS origins—see [External Controller Exposure](../guides/security.md#external-controller-security) and [REST API & Controller](../reference/api.md) for the full startup and origin rules.

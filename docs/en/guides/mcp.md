@@ -85,7 +85,8 @@ Each tool declares `readOnlyHint`; admin tools set `destructiveHint: true`, so c
 | `suggest_rules` | read | Rule suggestions from recent failures (below) |
 | `audit_config` | read | Config check-up (below) |
 | `check_leaks` | read | DNS and routing leak checks (below) |
-| `select_proxy`, `set_mode`, `close_connections`, `flush_dns_cache`, `update_config`, `update_proxy_provider`, `update_rule_provider` | write | Runtime changes; `update_config` is not written to the config file |
+| `select_proxy`, `set_mode`, `close_connections`, `flush_dns_cache` | write | Switch proxy or mode, close connections, flush DNS cache |
+| `update_config`, `update_proxy_provider`, `update_rule_provider` | write | Runtime config patch (`update_config` is not written to the config file) and provider refreshes |
 | `reload_config`, `restart`, `update_geo_databases` | admin | Reload from a file or YAML text, restart the process, refresh geo databases |
 
 !!! note "Local process privacy"

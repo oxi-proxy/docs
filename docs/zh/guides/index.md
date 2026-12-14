@@ -9,7 +9,7 @@
 | [Mihomo 兼容与迁移](compatibility.md) | `--compatibility` / `CLASH_RS_COMPATIBILITY_MODE`、GeoData 默认路径补全、独立 `clash-rs-cache.db`、单短横线 IPC 参数与 Mihomo 迁移差异速查 |
 | [安全模型与安全路径](security.md) | `SafePaths` 文件系统约束（`SAFE_PATHS`、符号链接规则）、外部控制器暴露与 CORS/Host 防护、入站 `allow-lan` 隔离及 MCP OAuth 2.1 边界 |
 | [透明代理与网关部署](transparent-proxy.md) | TUN / TProxy / Redir 选型对比；结合 `routing-mark`、内置 `dns` 与 `systemd` 的 Linux 工作站及局域网网关部署方案与验证清单 |
-| [服务端与多用户部署](server-deployment.md) | 基于 `shadowsocks`（SS2022 EIH）、`anytls` 与 `hysteria2` 的多用户服务端方案，涵盖 TLS 证书、`inbound-providers` 无中断热更新、`IN-USER` 分流与 `/user-stats` 流量统计 |
+| [服务端与多用户部署](server-deployment.md) | 多用户 `shadowsocks`（SS2022 EIH）、`anytls`、`hysteria2` 服务端：TLS 证书、`inbound-providers` 热更新、`IN-USER` 与 `/user-stats` |
 | [MCP 与 AI 助手](mcp.md) | 内置 Model Context Protocol（`/mcp`）服务、仅限本机的 OAuth 2.1 权限范围、诊断与控制工具及内置面板 AI 助手 |
 
 ## 相关文档

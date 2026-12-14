@@ -14,8 +14,13 @@
 | `private-key` | `string` | 否 | 无 | 若包含 `"PRIVATE KEY"` 视为内联私钥，否则视为文件路径（支持 `~` 展开为用户主目录）。 |
 | `private-key-passphrase` | `string` | 否 | 无 | 加密私钥的解密口令。 |
 | `host-key` | `list[string]` | 否 | 无 | 用于固定校验服务端主机密钥的 OpenSSH 公钥列表；为空/省略时不校验主机密钥。 |
-| `host-key-algorithms` | `list[string]` | 否 | 无 | 支持 `ssh-ed25519`（`ed25519`）、`rsa-sha2-256`、`rsa-sha2-512`、`ssh-rsa`（`rsa`）、`ecdsa-sha2-nistp256`、`ecdsa-sha2-nistp384`、`ecdsa-sha2-nistp521`。 |
-| `totp-opt` | map | 否 | 无 | 用于 keyboard-interactive 动态码认证：<br>- `otp-auth: "<BASE32_SECRET>"`（RFC 6238 默认参数）；或<br>- `common: { secret, screw, step, digits, algorithm }`（`algorithm`：`SHA1` \| `SHA256` \| `SHA512`）。 |
+| `host-key-algorithms` | `list[string]` | 否 | 无 | 允许的 SSH 主机密钥算法（Ed25519、RSA、ECDSA，详见下方列表）。 |
+| `totp-opt` | map | 否 | 无 | keyboard-interactive 动态码认证配置（`otp-auth` 或 `common`，见下）。 |
+
+- **支持的 `host-key-algorithms`**：`ssh-ed25519`（`ed25519`）、`rsa-sha2-256`、`rsa-sha2-512`、`ssh-rsa`（`rsa`）、`ecdsa-sha2-nistp256`、`ecdsa-sha2-nistp384`、`ecdsa-sha2-nistp521`。
+- **`totp-opt` 写法**：
+  - `otp-auth: "<BASE32_SECRET>"`（RFC 6238 默认参数）；或
+  - `common: { secret, screw, step, digits, algorithm }`（`algorithm`：`SHA1` | `SHA256` | `SHA512`）。
 
 ## 配置示例
 

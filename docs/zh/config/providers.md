@@ -106,9 +106,11 @@ proxy-providers:
 
 | 类型 | 必填字段 | 可选字段与默认值 |
 | --- | --- | --- |
-| `http` | `type: http`、`url`、`behavior` | `header`（`{}`）、`interval`（`0`）、`path`（`rules/<md5(url)>`）、`format`（`yaml`）、`inline-rules` / `payload`（在 `yaml`/`text` 下合并） |
-| `file` | `type: file`、`path`、`behavior` | `interval`（无；使用系统文件监听热重载）、`format`（`yaml`）、`inline-rules` / `payload`（在 `yaml`/`text` 下合并） |
+| `http` | `type: http`、`url`、`behavior` | `header`（`{}`）、`interval`（`0`）、`path`（`rules/<md5(url)>`）、`format`（`yaml`）、`inline-rules` / `payload` |
+| `file` | `type: file`、`path`、`behavior` | `interval`（无；使用系统文件监听热重载）、`format`（`yaml`）、`inline-rules` / `payload` |
 | `inline` | `type: inline`、`behavior`、`inline-rules`（别名 `payload`） | `path`（`rules/<md5(name)>`，运行时不用） |
+
+对于 `http` 与 `file` 规则提供者，当 `format` 为 `yaml` 或 `text` 时，`inline-rules` / `payload` 中的规则会与加载的规则合并。
 
 ```yaml
 rule-providers:

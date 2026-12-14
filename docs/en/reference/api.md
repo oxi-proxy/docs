@@ -40,23 +40,28 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | --- | --- | --- |
 | `GET` | `/` | Health check; returns `{"hello": "clash-rs"}`. |
 | `GET` | `/version` | Returns `{"version": "<version>", "meta": false}` (and optional `commit` when non-empty). |
-| `POST` | `/restart` | Restarts the process after 1 second (preserves CLI args, env, and the original launch working directory—important under `--compatibility`). Returns `{"status": "ok"}`, `404 Not Found` (JSON) when running embedded, or plain-text `409 Conflict` (`"an upgrade is in progress"`) while an upgrade holds the executable lock. |
+| `POST` | `/restart` | Restarts the process after 1s (preserving CLI args, env, and launch cwd). Returns `{"status": "ok"}`, `404` (embedded), or `409` (upgrade in progress). |
 | `POST` | `/upgrade` | Downloads and installs a newer release from GitHub Releases, verifies SHA-256 checksum and `-V`, backs up the current binary to `<exe>.old`, and restarts after 1 second. See details below. |
 | `GET` | `/ui`, `/ui/`, `/ui/{*path}` | Serves `external-ui` static files or falls back to the embedded dashboard (`dashboard` feature). No auth required. |
 
-!!! note "`POST /upgrade` Parameters & Status Codes"
-    - **Query parameters**: `channel` (`""`, `"auto"`, or `"release"`) and `force=true` (reinstall even if already on the latest version).
-    - **Status codes**: `200 OK` (upgrade verified and restart scheduled), `400 Bad Request` (invalid `channel`), `404 Not Found` (running embedded), `409 Conflict` (upgrade already in progress), `500 Internal Server Error` (already on latest without `force=true`, or download/verification/install failure).
+!!! note "`POST /restart` & `POST /upgrade` Details"
+    - **`POST /restart`**: Preserves the original launch working directory (important under `--compatibility`). Returns `404 Not Found` (JSON) when running embedded, or plain-text `409 Conflict` (`"an upgrade is in progress"`) while an upgrade holds the executable lock.
+    - **`POST /upgrade` query parameters**: `channel` (`""`, `"auto"`, or `"release"`) and `force=true` (reinstall even if already on the latest version).
+    - **`POST /upgrade` status codes**: `200 OK` (upgrade verified and restart scheduled), `400 Bad Request` (invalid `channel`), `404 Not Found` (running embedded), `409 Conflict` (upgrade already in progress), `500 Internal Server Error` (already on latest without `force=true`, or download/verification/install failure).
 
 ### Configuration & GeoData
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/configs` | Returns current runtime summary (`port`, `socks-port`, `redir-port`, `tproxy-port`, `mixed-port`, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, `allow-lan`, `listeners`, `lan-ips`, `dns-listen`). |
-| `PUT` | `/configs` | Full configuration reload (accepts optional `?force=` query param for Mihomo compatibility). JSON body `{"path"?: string, "payload"?: string}`: uses `payload` YAML directly if given, else loads `path` (validated by `SafePaths`), else reloads the startup config file. Waits for reload to finish and returns `204 No Content` on success or `500` with `{"message": "..."}` on failure. |
-| `PATCH` | `/configs` | Runtime partial update for `port`, `socks-port`, `redir-port`, `tproxy-port`, `mixed-port`, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, `allow-lan`. `allow-lan` applies live without restarting listeners; port/bind changes restart only affected listeners. Returns `202 Accepted`. |
-| `POST` | `/configs/geo` | Updates GeoData databases (Country MMDB, ASN MMDB, GeoSite; 60s timeout, atomic write with rollback) and flushes DNS cache. Returns `204 No Content` on update, `200 OK` with `{"updated": false}` when no GeoData source is configured, or `500` on error. |
+| `GET` | `/configs` | Returns current runtime summary (ports, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, `allow-lan`, `listeners`, `lan-ips`, `dns-listen`). |
+| `PUT` | `/configs` | Full configuration reload from `payload` YAML, `path` (`SafePaths`-checked), or the startup file (optional `?force=`). Waits and returns `204` or `500`. |
+| `PATCH` | `/configs` | Runtime partial update for ports, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, and `allow-lan`. Returns `202 Accepted`. |
+| `POST` | `/configs/geo` | Updates GeoData (Country MMDB, ASN MMDB, GeoSite; 60s timeout, atomic rollback) and flushes DNS cache. Returns `204`, `200`, or `500`. |
 | `POST` | `/upgrade/geo` | Mihomo-compatible alias for `POST /configs/geo`. |
+
+- **`PUT /configs`**: Accepts optional `?force=` (Mihomo compatibility) and JSON body `{"path"?: string, "payload"?: string}`—uses `payload` YAML directly if given, else loads `path` (validated by `SafePaths`), else reloads the startup config file. Returns `204 No Content` on success or `500` with `{"message": "..."}` on failure.
+- **`PATCH /configs`**: Supported keys are `port`, `socks-port`, `redir-port`, `tproxy-port`, `mixed-port`, `bind-address`, `mode`, `log-level`, `ipv6`, `unified-delay`, and `allow-lan`. `allow-lan` applies live without restarting listeners; port/bind changes restart only affected listeners.
+- **`POST /configs/geo`**: Returns `204 No Content` on update, `200 OK` with `{"updated": false}` when no GeoData source is configured, or `500` on error.
 
 ### Proxies & Proxy Groups
 
@@ -68,7 +73,9 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | `GET` | `/proxies/{name}/delay` | Latency test for a proxy or group. Required query params: `?url=<test_url>&timeout=<ms>`. Returns `{"delay": <ms>, "overall": <ms>}`. |
 | `GET` | `/group` | Lists all proxy groups (`{"proxies": [...]}`). |
 | `GET` | `/group/{name}` | Details for a single proxy group (`404` if not a group). |
-| `GET` | `/group/{name}/delay` | Tests all members in a group. Required query params: `?url=<test_url>&timeout=<ms>` (both parameters are required for query parsing; pass an empty `url=` to use the group's configured test URL, or provide a URL as a fallback when the group's configured URL is empty/unset). Returns `{"<group_name>": <ms>}`. |
+| `GET` | `/group/{name}/delay` | Tests all members in a group (`?url=<test_url>&timeout=<ms>` both required; empty `url=` uses group URL). Returns `{"<group_name>": <ms>}`. |
+
+For `GET /group/{name}/delay`, both `url` and `timeout` query parameters must be present for query parsing; pass an empty `url=` to use the group's configured test URL, or provide a URL as a fallback when the group's configured URL is empty or unset.
 
 ### Providers
 
@@ -94,11 +101,13 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | `GET` | `/connections` | HTTP snapshot of active connections; WebSocket upgrade streams snapshots (optional `?interval=<secs>`, default `1`). |
 | `DELETE` | `/connections` | Closes all active connections. |
 | `DELETE` | `/connections/{id}` | Closes a single connection by UUID. |
-| `GET` | `/flows` | **ClashRS extension**: aggregated flow stats grouped by `(dst_host, dst_port, protocol)`. Query params: `?top=<1..=500>` (default `20`), `?include_closed=<bool>` (default `true`). Supports WebSocket (`?interval=<secs>`, default `5`). |
-| `GET` | `/memory` | HTTP returns `{"inuse": <bytes>, "oslimit": <bytes>}`; WebSocket streams updates with the same `oslimit` (`?interval=<secs>`, default `1`; `?interval=0` is clamped to `1`s). |
+| `GET` | `/flows` | **ClashRS extension**: flow stats grouped by `(dst_host, dst_port, protocol)`. Supports `?top`, `?include_closed`, and WebSocket `?interval` (see below). |
+| `GET` | `/memory` | HTTP returns `{"inuse": <bytes>, "oslimit": <bytes>}`; WebSocket streams updates with the same `oslimit` (`?interval=<secs>`, default `1`, `0` clamped to `1`). |
 | `GET` (WS) | `/traffic` (or `/ws/traffic`) | WebSocket stream emitting `{"up": <B/s>, "down": <B/s>}` every second. |
 | `GET` (WS) | `/logs` (or `/ws/logs`) | WebSocket stream emitting `LogEvent` JSON messages (skips lagged entries instead of closing the socket). |
 | `GET` | `/user-stats` | **ClashRS extension**: returns and resets per-`inboundUser` traffic counters (`{"<user>": {"upload": <bytes>, "download": <bytes>}}`). |
+
+- **`GET /flows` parameters**: `?top=<1..=500>` (default `20`), `?include_closed=<bool>` (default `true`), and WebSocket `?interval=<secs>` (default `5`).
 
 ### Cache & DNS
 

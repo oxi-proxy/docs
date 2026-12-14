@@ -8,12 +8,14 @@ Choose the error representation based on the boundary you are implementing:
 
 | Layer / Crate | Error Type | Purpose & Examples |
 | --- | --- | --- |
-| Core public API (`clash-lib/src/lib.rs`) | `clash_lib::Error` (`thiserror::Error`) & `clash_lib::Result<T>` | Typed errors callers can match on: `Io`, `InvalidConfig`, `ProfileError`, `DNSError`, `DNSServerError`, `Crypto`, `Operation`, `IpNet` (`#[from] ipnet::AddrParseError`), `Other(anyhow::Error)` |
+| Core public API (`clash-lib/src/lib.rs`) | `clash_lib::Error` (`thiserror::Error`) & `clash_lib::Result<T>` | Typed errors callers can match on (9 variants; see list below) |
 | Sub-domain libraries | Domain `thiserror` enums | `watfaq_dns::DNSError` (`clash-dns/src/handler.rs`), `clash_lib::proxy::ProxyError` (`clash-lib/src/proxy/mod.rs`) |
 | Data plane (`ProxyStream`, `InboundDatagram`, `OutboundDatagram`, transports) | `std::io::Error` | Integrates directly with Tokio `AsyncRead` / `AsyncWrite` and `futures::Sink`, while preserving `io::ErrorKind` |
 | Application & internal glue (`clash-bin/src/main.rs`, DNS resolver internals, provider parsers) | `anyhow::Result<T>` | Rapid error propagation with rich `.context(...)` / `.with_context(...)` chains when callers only display or log the failure |
 | REST API handlers (`clash-lib/src/app/api/`) | HTTP `StatusCode` + JSON `{"message": ...}` | Maps internal errors to client-facing statuses (`400`, `404`, `409`, `500`) without leaking stack internals |
 | FFI boundary (`clash-ffi/src/lib.rs`) | Error string / `c_int` return code | Converts `Result` to C-safe return values; **must never panic across `extern "C"`** |
+
+`clash_lib::Error` variants: `Io`, `InvalidConfig`, `ProfileError`, `DNSError`, `DNSServerError`, `Crypto`, `Operation`, `IpNet` (`#[from] ipnet::AddrParseError`), and `Other(anyhow::Error)`.
 
 ## Core Guidelines
 

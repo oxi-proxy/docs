@@ -13,7 +13,7 @@
 | `name`、`server`、`port`、`connect-via` | `dialer-proxy` | 通用字段 | 是（`connect-via` 可选） | — | 标准出站选项。 |
 | `uuid` | — | `string` | 是 | — | 标准 UUID。 |
 | `alter-id` | `alterId` | `u16` | 是 | — | 设为 `0` 启用 AEAD。 |
-| `cipher` | — | `string` | 强烈建议显式填写 | `""` | 仅接受 `auto`、`aes-128-gcm`、`chacha20-poly1305` 或 `none`（大小写不敏感）。**若省略，建连时会因空串报 `invalid security`**；`auto` 在 `x86_64`/`aarch64`/`s390x` 上选用 `aes-128-gcm`，其余架构选用 `chacha20-poly1305`。 |
+| `cipher` | — | `string` | 强烈建议显式填写 | `""` | 仅接受 `auto`、`aes-128-gcm`、`chacha20-poly1305` 或 `none`（大小写不敏感）。**省略会在建连时报 `invalid security`**（见下）。 |
 | `udp` | — | `bool` | 否 | `true` | 是否启用 UDP 转发（按目标地址维护关联，每个客户端套接字最多 256 个目标）。 |
 | `tls` | — | `bool` | 否 | `false` | 是否启用 TLS。 |
 | `skip-cert-verify` | — | `bool` | 否 | `false` | 是否跳过 TLS 证书校验。 |
@@ -24,6 +24,8 @@
 | `grpc-opts` | — | [`GrpcOpt`](../types.md#grpc-opts) | `network: grpc` 时必填 | 无 | gRPC 配置（格式错误时会清晰返回配置错误）。 |
 | `xhttp-opts` | `splithttp-opts` | [`XhttpOpt`](../types.md#xhttp-opts) | `xhttp`/`splithttp` 时可选 | 默认 `XhttpOpt` | XHTTP / SplitHTTP 配置。 |
 | `tls-cert`、`tls-key` | — | `string` | 否 | 无 | 成对的 mTLS 客户端证书与私钥。 |
+
+`cipher: auto` 在 `x86_64`、`aarch64`、`s390x` 架构上自动选用 `aes-128-gcm`，在其余架构上选用 `chacha20-poly1305`。
 
 ## 配置示例
 

@@ -23,12 +23,13 @@ cargo build --locked --release -p clash-rs --features naive-static,naive-downloa
 | `congestion-controller` | `"default"` \| `"bbr"` \| `"bbrv2"` \| `"cubic"` \| `"reno"` | 否 | `"default"` | 拥塞控制算法。 |
 | `request-timeout` | `u64`（毫秒） | 否 | `10000` | 请求超时（必须 `> 0`）。 |
 | `ca-cert` | `string` | 否 | 无 | 自定义 CA / 自签 PEM 证书（文件路径或内联 PEM；在 `proxy-providers` 中**仅允许内联 PEM**）。 |
-| `cronet-lib-path` | `string` | 否 | 无 | 动态链接构建时指定 `libcronet` 共享库路径或库名。**仅允许在主配置中设置**（`proxy-providers` 中禁止，并受 `SafePaths` 校验）；整个进程内所有 Naive 节点共用首次加载的库，修改后需重启进程。 |
+| `cronet-lib-path` | `string` | 否 | 无 | 动态链接构建时的 `libcronet` 路径或库名。**仅限主配置**（`proxy-providers` 禁止，受 `SafePaths` 校验，见下方说明）。 |
 | `skip-cert-verify` | `bool` | 否 | `false` | **设为 `true` 会直接报错拒绝**；自签证书请使用 `ca-cert`。 |
 | `sni` | `string` | 否 | 无 | **若显式设置，必须忽略大小写等于 `server` 主机名**，否则校验报错。 |
 
 ## 运行说明
 
+- 动态链接构建中，整个进程内所有 Naive 节点共用首次通过 `cronet-lib-path` 加载的 `libcronet` 共享库，修改后需重启 ClashRS 进程。
 - 启用 TUN 时，Naive 在 Linux、macOS 与 Windows 上支持绑定出站网卡，在 Linux 上支持 `routing-mark`（Android 忽略这两项）。
 - 若代理域名无法解析，请配置 `dns.proxy-server-nameserver` 或将其加入 `dns.fake-ip-filter`。
 - 配置热重载或 Provider 更新替换 Naive 节点后，旧节点释放时会关闭其活跃 TCP/UDP 会话。

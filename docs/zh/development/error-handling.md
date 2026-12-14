@@ -8,12 +8,14 @@ ClashRS 既包含**可复用的库 crate**（`clash-lib`、`clash-dns`、`clash-
 
 | 层级 / Crate | 错误类型 | 适用场景与仓库实例 |
 | --- | --- | --- |
-| 核心公共 API（`clash-lib/src/lib.rs`） | `clash_lib::Error`（`thiserror::Error`）与 `clash_lib::Result<T>` | 供调用方按变体匹配的类型化错误：`Io`、`InvalidConfig`、`ProfileError`、`DNSError`、`DNSServerError`、`Crypto`、`Operation`、`IpNet`（`#[from] ipnet::AddrParseError`）、`Other(anyhow::Error)` |
+| 核心公共 API（`clash-lib/src/lib.rs`） | `clash_lib::Error`（`thiserror::Error`）与 `clash_lib::Result<T>` | 供调用方按变体匹配的类型化错误（共 9 个变体，见下） |
 | 子领域库模块 | 领域 `thiserror` 枚举 | `watfaq_dns::DNSError`（`clash-dns/src/handler.rs`）、`clash_lib::proxy::ProxyError`（`clash-lib/src/proxy/mod.rs`） |
 | 协议数据面（`ProxyStream`、`InboundDatagram`、`OutboundDatagram`、传输层） | `std::io::Error` | 直接契合 Tokio `AsyncRead` / `AsyncWrite` 与 `futures::Sink`，同时保留 `io::ErrorKind` |
 | 应用入口与内部胶水层（`clash-bin/src/main.rs`、DNS 解析器内部、Provider 解析器） | `anyhow::Result<T>` | 调用方只需展示或记录错误时，配合 `.context(...)` / `.with_context(...)` 快速传播并附加上下文 |
 | REST API 处理器（`clash-lib/src/app/api/`） | HTTP `StatusCode` + JSON `{"message": ...}` | 将内部错误映射为合理的客户端状态码（`400`、`404`、`409`、`500`），不泄露内部实现细节 |
 | FFI 边界（`clash-ffi/src/lib.rs`） | 错误字符串 / `c_int` 状态码 | 将 `Result` 转换为 C 安全返回值；**严禁让 panic 跨越 `extern "C"` 边界** |
+
+`clash_lib::Error` 变体包括：`Io`、`InvalidConfig`、`ProfileError`、`DNSError`、`DNSServerError`、`Crypto`、`Operation`、`IpNet`（`#[from] ipnet::AddrParseError`）与 `Other(anyhow::Error)`。
 
 ## 核心实践原则
 

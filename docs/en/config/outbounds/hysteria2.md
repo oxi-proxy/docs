@@ -13,7 +13,7 @@
 | `port` | — | `u16` | Yes | — | Primary UDP port. |
 | `password` | — | `string` | Yes | — | Hysteria2 authentication password. |
 | `skip-cert-verify` | — | `bool` | No | `false` | Skip TLS certificate chain verification (handshake signatures are still verified when `fingerprint` pinning is used). |
-| `up` | — | [`Bandwidth`](../types.md#bandwidth) | No | `0` (unset) | Upload bandwidth limit (integer/numeric string in Mbps or rate string like `"50 Mbps"`, `"5 MBps"`). When `up > 0` and the server returns a fixed `Hysteria-CC-RX` value, installs **Brutal** congestion control (at `up` bytes/sec when the server sends `0`, or `min(server_rx, up)` bytes/sec when non-zero); when `up` is unset/`0` or the server returns `auto`, keeps default **BBR**. |
+| `up` | — | [`Bandwidth`](../types.md#bandwidth) | No | `0` (unset) | Upload bandwidth limit (Mbps or rate string like `"50 Mbps"`, `"5 MBps"`). Enables Brutal CC when `up > 0` and server returns fixed `Hysteria-CC-RX`; else BBR (see notes below). |
 | `down` | — | [`Bandwidth`](../types.md#bandwidth) | No | `0` (unset) | Download bandwidth limit (integer/numeric string in Mbps or rate string like `"50 Mbps"`, `"5 MBps"`). Advertised to the server as `Hysteria-CC-RX` (bytes/sec) during authentication. |
 | `ports` | — | `string` | No | `None` | Port hopping ranges/list (e.g. `"20000-30000,40000"`). |
 | `hop-interval` | `hop_interval` | `u64` (seconds) | No | `30` | Port hopping interval. |
@@ -21,10 +21,13 @@
 | `obfs-password` | — | `string` | When `obfs` set | `None` | Salamander obfuscation password. |
 | `sni` | — | `string` | No | `server` | TLS SNI. Omitting `sni` or setting `""` falls back to `server` (including IP literals). |
 | `alpn` | — | `list[string]` | No | `["h3"]` | TLS ALPN protocols. |
-| `fingerprint` | — | `string` | No | `None` | Server certificate SHA-256 hex fingerprint pinning. Accepts colons and uppercase hex; `""` is treated as unset. Pinned fingerprints do not require a trusted CA, and handshake signatures remain verified even with `skip-cert-verify: true`. |
+| `fingerprint` | — | `string` | No | `None` | Server certificate SHA-256 hex fingerprint pinning (colons/uppercase accepted; `""` = unset). No trusted CA needed; handshake signatures stay verified. |
 | `udp-mtu` | — | `u32` | No | `None` | Custom UDP MTU. |
 | `disable-mtu-discovery` | — | `bool` | No | `false` | Disable QUIC PMTU discovery. |
 | `tls-cert`, `tls-key` | — | `string` | No | `None` | Paired mTLS client certificate and private key. |
+
+- **Brutal vs. BBR (`up`)**: `up` accepts an integer/numeric string in Mbps or a rate string (such as `"50 Mbps"`, `"5 MBps"`). When `up > 0` and the server returns a fixed `Hysteria-CC-RX` value, ClashRS installs **Brutal** congestion control at `up` bytes/sec (if the server sends `0`) or `min(server_rx, up)` bytes/sec (if non-zero); when `up` is unset/`0` or the server returns `auto`, it keeps default **BBR**.
+- **Certificate pinning (`fingerprint`)**: Pinned fingerprints do not require a trusted CA, and handshake signatures remain verified even when `skip-cert-verify: true`.
 
 !!! note "Parsed-only Hysteria2 fields"
     `ca` (logs a warning), `ca-str`, and `cwnd` are accepted in YAML for compatibility with external profiles, but are currently unused at runtime.

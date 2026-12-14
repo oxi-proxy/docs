@@ -14,8 +14,13 @@
 | `private-key` | `string` | No | `None` | Inline key (if containing `"PRIVATE KEY"`) or key file path (supports `~` home expansion). |
 | `private-key-passphrase` | `string` | No | `None` | Passphrase for encrypted private key. |
 | `host-key` | `list[string]` | No | `None` | OpenSSH public key strings to pin the server host key. If empty/omitted, host keys are not verified. |
-| `host-key-algorithms` | `list[string]` | No | `None` | Allowed algorithms: `ssh-ed25519` (`ed25519`), `rsa-sha2-256`, `rsa-sha2-512`, `ssh-rsa` (`rsa`), `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`. |
-| `totp-opt` | map | No | `None` | Keyboard-interactive TOTP configuration:<br>- `otp-auth: "<BASE32_SECRET>"` (RFC 6238 defaults), or<br>- `common: { secret, screw, step, digits, algorithm }` (`algorithm`: `SHA1` \| `SHA256` \| `SHA512`). |
+| `host-key-algorithms` | `list[string]` | No | `None` | Allowed SSH host-key algorithms (Ed25519, RSA-SHA2/SHA1, ECDSA; see list below). |
+| `totp-opt` | map | No | `None` | Keyboard-interactive TOTP config (`otp-auth` or `common`; see below). |
+
+- **Supported `host-key-algorithms`**: `ssh-ed25519` (`ed25519`), `rsa-sha2-256`, `rsa-sha2-512`, `ssh-rsa` (`rsa`), `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`.
+- **`totp-opt` forms**:
+  - `otp-auth: "<BASE32_SECRET>"` (RFC 6238 defaults), or
+  - `common: { secret, screw, step, digits, algorithm }` (`algorithm`: `SHA1` | `SHA256` | `SHA512`).
 
 ## Example
 

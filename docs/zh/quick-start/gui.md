@@ -51,7 +51,7 @@ secret: "change-me"
 - **连接**：支持点击表头排序（鼠标悬停时冻结行顺序便于查看）。
 - **AI 助手**：可接入 Claude 或任意 OpenAI 兼容模型，并通过 MCP 操作内核。详见 [MCP 与 AI 助手](../guides/mcp.md#ai-assistant-in-the-dashboard)。
 
-### 使用外置面板（`external-ui`）
+### 使用外置面板（`external-ui`） { #external-ui }
 
 如需使用第三方前端面板（如 Metacubexd、Yacd 等），可配置 `external-ui` 与可选的 `external-ui-url`：
 
@@ -70,4 +70,4 @@ external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-
 - 若目录缺失/为空且未下载成功，在启用 `dashboard` 特性时会自动回退到内置面板。
 
 !!! warning "对外暴露控制端口的安全要求"
-    当 `external-controller` 监听非本机回环地址（如 `0.0.0.0:9090`）时，ClashRS 强制要求同时配置非空 `secret` 和 CORS 允许来源（`external-controller-cors` 或 `cors-allow-origins`），否则控制接口会拒绝启动。详见 [REST API 与外部控制](../reference/api.md)。
+    将 `external-controller` 绑定到非回环地址时必须同时配置 `secret` 与显式 CORS 来源，完整启动校验与来源策略请参阅 [外部控制器暴露边界](../guides/security.md#external-controller-security) 与 [REST API 与外部控制](../reference/api.md)。

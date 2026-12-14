@@ -15,12 +15,14 @@
 | `alpn` | `list[string]` | 否 | `["h3"]` | TLS ALPN 列表。 |
 | `initial-mtu` | `u16` | 否 | `1300` | 初始 QUIC MTU（最小 `1200`）。 |
 | `min-mtu` | `u16` | 否 | `1290` | 最小 QUIC MTU（最小 `1200`）。 |
-| `congestion-control` | 字符串或对象 | 否 | `"bbr"` | 支持 `"bbr"`、`"cubic"`、`"new-reno"`、`"bbr3"`，或对象形式 `brutal: { bandwidth, min-window, cwnd-gain, min-ack-rate, min-sample-count, ack-compensate }`。 |
+| `congestion-control` | 字符串或对象 | 否 | `"bbr"` | `"bbr"`、`"cubic"`、`"new-reno"`、`"bbr3"`，或 `brutal: { ... }` 对象（见下）。 |
 | `zero-rtt` | `bool` | 否 | `true` | 是否启用 QUIC 0-RTT。 |
 | `over-stream` | `bool` | 否 | `false` | `true` 时通过 QUIC 流转发 UDP，`false` 时使用 QUIC datagram。 |
 | `keep-alive-interval` | `u32`（毫秒） | 否 | `0`（禁用） | QUIC 保活间隔。 |
 | `gso` | `bool` | 否 | `true` | 是否启用 UDP GSO 分片卸载。 |
 | `mtu-discovery` | `bool` | 否 | `true` | 是否启用 QUIC 路径 MTU 探测。 |
+
+`congestion-control` 使用对象形式时，格式为 `brutal: { bandwidth, min-window, cwnd-gain, min-ack-rate, min-sample-count, ack-compensate }`。
 
 ## 配置示例
 

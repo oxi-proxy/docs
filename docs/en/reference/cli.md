@@ -11,7 +11,7 @@ Usage: clash-rs [OPTIONS]
 | Flag | Short / Aliases | Default | Description |
 | --- | --- | --- | --- |
 | `--directory <DIRECTORY>` | `-d` | Current working directory (`.`) | Sets the working directory (`$CWD`). Config-relative paths resolve from here. In `--compatibility` mode, also changes the process working directory via `set_current_dir`. |
-| `--config <FILE>` | `-c`, `-f` | `config.yaml` | Configuration file path, resolved as `<directory>/<FILE>` (absolute paths outside `-d` are accepted at startup). Normal startup auto-creates a minimal `port: 7890` file when missing; `-t` / `--test-config` does not create a file and fails with exit code `1` if missing. |
+| `--config <FILE>` | `-c`, `-f` | `config.yaml` | Config file path (`<directory>/<FILE>`; absolute paths outside `-d` accepted at startup). Auto-creates minimal `port: 7890` when missing; `-t` does not create it and exits `1`. |
 | `--test-config` | `-t` | `false` | Parse and validate the configuration, then exit (`0` on success, `1` on failure, including when the config file does not exist). |
 | `--version` | `-v`, `-V` | `false` | Print version string (`clash-rs <version>`) and exit. |
 | `--log-file <LOG_FILE>` | `-l` | None | Append logs to a file in addition to standard output (creates the file if it does not exist; accepts absolute paths as-is, relative paths resolve under `$CWD`). |
@@ -46,13 +46,15 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | `SAFE_PATHS` | OS path list (`:` on Unix, `;` on Windows) of absolute directories | Empty | Additional root directories allowed for config-referenced assets (GeoData, providers, certificates, `external-ui`, API reload paths). See [Safe Paths](../guides/security.md#safe-paths). |
 | `SKIP_SAFE_PATH_CHECK` | `1`, `t`, `T`, `true`, `TRUE`, `True` | Disabled | Disables safe-path confinement. |
 | `LISTEN_NAMEDPIPE_SDDL` | Windows SDDL string | `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)` | Default SDDL applied to the Windows Named Pipe IPC controller when `--controller-pipe-sddl` is not passed. |
-| `CLASH_RS_MEM_LIMIT_MB` | `<MB>`, `<MB>:soft`, or `<MB>:hard` (`MB > 0`) | `0` (unlimited) | Enables memory limit management. When built with `jemallocator` (automatically skipped on Windows MSVC) and `MALLOC_CONF` is unset, also lowers jemalloc arena `dirty_decay_ms` and `muzzy_decay_ms` to `1000` ms for faster RSS reclamation. |
+| `CLASH_RS_MEM_LIMIT_MB` | `<MB>`, `<MB>:soft`, or `<MB>:hard` (`MB > 0`) | `0` (unlimited) | Enables memory limit management. With `jemallocator` and unset `MALLOC_CONF`, also lowers arena decay to `1000` ms (see note below). |
 | `CLASH_RS_MEM_HARD_RATIO` | Float (`>= 1.0`, or `0` to disable hard eviction) | `2.0` | Multiplier above `CLASH_RS_MEM_LIMIT_MB` that triggers hard connection eviction (closes 20% of connections). |
 | `MALLOC_CONF` | Standard jemalloc config string | Unset | If set, prevents ClashRS from overriding jemalloc decay settings when `CLASH_RS_MEM_LIMIT_MB` is used. |
 | `RUST_LOG` | `tracing_subscriber` filter directives | `warn,clash=<log-level>` | Overrides default log filtering when valid. |
 | `CLASH_RS_BACKOFF_ROUNDS` | Positive integer | `12` | Health-check backoff interval (in rounds) for proxies that fail 3+ consecutive checks. |
 | `CLASH_RS_HEALTHCHECK_CONCURRENCY` | Positive integer | `8` | Maximum concurrent proxy health checks. |
 | `SSLKEYLOGFILE` | File path | Unset | When present, enables `rustls::KeyLogFile` TLS key logging for packet inspection tools such as Wireshark. |
+
+When built with `jemallocator` (automatically skipped on Windows MSVC) and `MALLOC_CONF` is unset, setting `CLASH_RS_MEM_LIMIT_MB` lowers jemalloc arena `dirty_decay_ms` and `muzzy_decay_ms` to `1000` ms for faster RSS reclamation.
 
 ## Cargo Feature Bundles { #cargo-features }
 

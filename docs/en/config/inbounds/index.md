@@ -46,7 +46,7 @@ Every entry in `listeners` shares these base fields:
 | `type` | `string` | Yes | — | Inbound type from the table above. |
 | `listen` | [`BindAddress`](../types.md#bindaddress) | Yes | — | Listen IP (`*`, `localhost`, `::`, `[::]`, or IP literal). |
 | `port` | `u16` | Yes | — | Listen port (integer). |
-| `allow-lan` | `bool` | No | Unset (follows top-level `allow-lan`) | Allow connections from non-local addresses (`Option<bool>`). Enforced uniformly across **all** inbound types (`http`, `socks`, `mixed`, `redir`, `tproxy`, `tunnel`, `shadowsocks`, `anytls`, `hysteria2`). |
+| `allow-lan` | `bool` | No | Unset (follows top-level `allow-lan`) | Allow connections from non-local addresses (`Option<bool>`). Enforced uniformly on every inbound type; see [below](#allow-lan-rules). |
 | `fw-mark` | [`SocketMark`](../types.md#socketmark) | No | `None` | Linux/Android `SO_MARK` propagated to `Session.so_mark`. |
 
 ```yaml
@@ -58,9 +58,13 @@ listeners:
     allow-lan: false
 ```
 
-!!! note "Uniform `allow-lan` Enforcement & Live Updates"
-    - When `allow-lan` is `false`, a listener accepts connections only from loopback or any local interface address of the host (local addresses are cached for 5 seconds; IPv6 link-local addresses are matched with `scope_id`).
-    - Omitting `allow-lan` on a listener inherits the top-level `allow-lan` value dynamically: updating top-level `allow-lan` via `PATCH /configs` takes effect **live without restarting listeners** for every listener that omitted `allow-lan`, while listeners with an explicit `allow-lan: true` or `allow-lan: false` remain fixed.
+### `allow-lan` Enforcement & Scoping { #allow-lan-rules }
+
+- **Uniform enforcement**: Checked on every inbound type (`http`, `socks`, `mixed`, `redir`, `tproxy`, `tunnel`, `shadowsocks`, `anytls`, and `hysteria2`).
+- **Host-local boundary (`false`)**: Permits connections only from loopback or any local interface address of the host (local interface addresses are cached for 5 seconds; IPv6 link-local addresses are matched with `scope_id`).
+- **Live inheritance vs. explicit pinning**: Omitting `allow-lan` on a listener inherits the top-level `allow-lan` value dynamically—updating top-level `allow-lan` via `PATCH /configs` takes effect **live without restarting listeners** for every listener that omitted it, while listeners with an explicit `allow-lan: true` or `allow-lan: false` remain fixed.
+- **`tunnels` shorthand exception**: Top-level `tunnels` shorthand entries set `allow-lan` explicitly from their listen address (`true` for non-loopback, `false` for loopback) and ignore top-level `allow-lan`.
+- **LAN gateway `tproxy`**: When `tproxy` acts as a LAN gateway, `allow-lan: true` is required—prefer setting it per-listener on `tproxy` so top-level port shorthands stay host-local. See [Inbound `allow-lan` Isolation](../../guides/security.md#inbound-allow-lan).
 
 ### Deduplication & Authentication
 

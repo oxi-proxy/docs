@@ -98,8 +98,8 @@ Every plugin instance runs with an **empty `WasiCtx`** (`WasiCtx::builder().buil
 | --- | --- | --- |
 | `host.log` | `log(level: log-level, message: string)` | Emits a ClashRS `tracing` event (`trace`, `debug`, `info`, `warn`, `error`) tagged with the plugin name. Messages longer than `4,096 B` are truncated on a UTF-8 character boundary with `…`. |
 | `dialer.connect-tcp` | `async func(addr, tx) -> result<stream<u8>, string>` | Dials a TCP stream to `addr` (`host` max `255 B`). Bytes written to `tx` are sent upstream; the returned stream yields received bytes. |
-| `dialer.connect-tls` | `async func(addr, tls, tx) -> result<stream<u8>, string>` | Dials TCP and performs the TLS handshake on the host via ClashRS's `TlsClient`. `tls.sni` defaults to `addr.host`; supports `skip-cert-verify` and `alpn` (each ALPN entry must be `1..=255 B`, total wire length `<= 65,535 B`). |
-| `dialer.bind-udp` | `async func(remote, tx) -> result<stream<packet>, string>` | Binds a UDP socket associated with `remote`. Outgoing packets in `tx` are sent to `packet.addr`; the returned stream yields incoming packets with `packet.addr` set to the sender. Ending `tx` closes the socket. Packets exceeding `65,535 B` payload or `255 B` hostname are dropped. |
+| `dialer.connect-tls` | `async func(addr, tls, tx) -> result<stream<u8>, string>` | Dials TCP and performs TLS via host `TlsClient`. `tls.sni` defaults to `addr.host`; supports `skip-cert-verify` and `alpn` (see [Resource Limits](#resource-limits)). |
+| `dialer.bind-udp` | `async func(remote, tx) -> result<stream<packet>, string>` | Binds a UDP socket for `remote`. Sends `tx` packets to `packet.addr`; returned stream yields replies (`addr` = sender). Ending `tx` closes the socket. |
 | `dialer.resolve` | `async func(host) -> result<list<string>, string>` | Resolves `host` through ClashRS's core DNS resolver (`resolve_all`) and returns IP literal strings. |
 
 !!! warning "`dialer.resolve` Is Refused Under `dialer-proxy` / `connect-via`"
@@ -112,7 +112,7 @@ Every plugin instance runs with an **empty `WasiCtx`** (`WasiCtx::builder().buil
 | `proxy.create` | `static func(options: string) -> result<proxy, string>` | Receives the entire YAML proxy entry serialized as a JSON string. Returning `Err(msg)` fails instance startup with `plugin rejected options: <msg>`. |
 | `proxy.supports-udp` | `func() -> bool` | Called once right after `proxy.create` succeeds. Cached by the host handler and checked on every `connect_datagram()` call. |
 | `proxy.connect-stream` | `async func(dialer, target, tx) -> result<stream<u8>, string>` | Handles one outbound TCP stream to `target`. `tx` carries client-to-upstream bytes; the returned stream carries upstream-to-client bytes. |
-| `proxy.connect-datagram` | `async func(dialer, tx) -> result<stream<packet>, string>` | Handles one outbound UDP session. `tx` carries client packets (`addr` = destination); the returned stream carries replies (`addr` = source). When `tx` ends (client disconnects), the plugin must close the returned stream so resources are released. |
+| `proxy.connect-datagram` | `async func(dialer, tx) -> result<stream<packet>, string>` | Handles one outbound UDP session (`tx` = client packets, `addr` = destination; return stream = replies, `addr` = source). Close return stream when `tx` ends. |
 
 ## Runtime Lifecycle & Semantics { #runtime-lifecycle }
 
@@ -133,7 +133,8 @@ ClashRS enforces hard per-instance limits in `clash-lib/src/proxy/plugin/engine.
 | Resource table entries | `65,536` | Maximum simultaneous component resource handles (`ResourceTable::set_max_capacity`) per instance. |
 | Epoch interruption tick | `10 ms` | Running guest code yields every `10 ms` so CPU-bound guests cannot starve Tokio workers; an orphaned guest spinning with `0` open connections is interrupted (trapped) after `100` ticks (~`1 s`). |
 | Max UDP payload | `65,535 B` | Per-packet payload cap; oversized packets are dropped. |
-| Max hostname length | `255 B` | Applied to `address.host` and `dialer.resolve(host)`. |
+| Max hostname length | `255 B` | Applied to `address.host` and `dialer.resolve(host)` (oversized UDP packet hostnames are dropped). |
+| Max TLS ALPN | `1..=255 B` / entry | Per-entry ALPN length on `dialer.connect-tls`, with total wire length `<= 65,535 B`. |
 | Max log line | `4,096 B` | Cap for `host.log` messages (longer strings are truncated with `…`). |
 | Stream chunk cap | `64 KiB` | Per-chunk transfer cap on component byte streams (with a 4-chunk write queue). |
 | Upstream drain grace | `5 s` | Maximum time queued writes may drain after the client closes the connection before dropping the writer. |

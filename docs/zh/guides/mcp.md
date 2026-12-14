@@ -59,7 +59,7 @@ claude mcp add --transport http clash-rs http://127.0.0.1:9090/mcp
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/mcp/clients` | 以 `{"clients": [...]}` 列出已授权的智能体，每项含 `id`、`clientId`、`clientName`、`scope`、`createdAt` 和 `lastUsed`（Unix 秒；首次使用前为 `null`）。 |
+| `GET` | `/mcp/clients` | 返回 `{"clients": [...]}`，每项含 `id`、`clientId`、`clientName`、`scope`、`createdAt`、`lastUsed`（Unix 秒，首次使用前为 `null`）。 |
 | `DELETE` | `/mcp/clients/{id}` | 撤销智能体。成功返回 `204`，不存在返回 `404`。 |
 
 ## 工具
@@ -85,7 +85,8 @@ claude mcp add --transport http clash-rs http://127.0.0.1:9090/mcp
 | `suggest_rules` | 读取 | 根据最近的失败推荐规则（见下文） |
 | `audit_config` | 读取 | 配置体检（见下文） |
 | `check_leaks` | 读取 | DNS 与路由泄露检测（见下文） |
-| `select_proxy`、`set_mode`、`close_connections`、`flush_dns_cache`、`update_config`、`update_proxy_provider`、`update_rule_provider` | 写入 | 运行时修改；`update_config` 不会写回配置文件 |
+| `select_proxy`、`set_mode`、`close_connections`、`flush_dns_cache` | 写入 | 切换节点或模式、关闭连接、清空 DNS 缓存 |
+| `update_config`、`update_proxy_provider`、`update_rule_provider` | 写入 | 运行时配置修改（`update_config` 不会写回配置文件）与刷新 Provider |
 | `reload_config`、`restart`、`update_geo_databases` | 管理 | 从文件或 YAML 文本重新加载配置、重启进程、更新地理数据库 |
 
 !!! note "本地进程信息隐私保护"

@@ -32,26 +32,34 @@ YAML 语法与反序列化错误会报告精确的行号、列号、指示符（
 | `redir-port` | — | [`Port`](types.md#port) | 无 | Linux TCP Redirect 透明代理端口（需 `redir` 特性，映射为 `REDIR-IN`）。 |
 | `tproxy-port` | — | [`Port`](types.md#port) | 无 | Linux / Android TProxy 透明代理端口（需 `tproxy` 特性，映射为 `TPROXY-IN`）。 |
 | `authentication` | — | `list[string]` | `[]` | `http`、`socks`、`mixed` 入站认证凭据，格式为 `"username:password"`（按首个 `:` 拆分，无 `:` 时密码为空）。 |
-| `allow-lan` | — | `bool` | `false` | 是否允许非本机地址接入。所有入站均强制执行 `allow-lan` 检查（包括命名 `tunnel`、`tproxy`、`shadowsocks`、`anytls`、`hysteria2`），未单独设置 `allow-lan` 的监听器会实时继承该全局值。**例外**：顶层 `tunnels` 简写会按监听地址显式设置 `allow-lan`（非回环为 `true`、回环为 `false`），不受该全局开关影响。为 `false` 时，允许来自回环地址或本机任意本地接口地址的连接（缓存 5 秒；IPv6 链路本地地址按 `scope_id` 匹配）。将 `tproxy` 用作局域网网关时，需开启 `allow-lan: true`（建议在命名 `tproxy` 监听器上单独设置，避免影响其他端口简写）。 |
-| `disable-keep-alive` | — | `bool` | 桌面/服务端 `false`，Android 与 iOS **`true`** | 禁用 TCP `SO_KEEPALIVE`。为 `false` 时自动设置 TCP 保活探测（入站：空闲 `10s`、间隔 `1s`、重试 `3` 次；出站：空闲 `30s`、间隔 `10s`、重试 `6` 次；Windows 上不设置重试次数）。移动端如需开启，请显式配置 `disable-keep-alive: false`。 |
+| `allow-lan` | — | `bool` | `false` | 允许非本机地址接入全部入站（顶层 `tunnels` 简写按监听地址决定，不受此项影响）。详见[入站规则](inbounds/index.md#allow-lan-rules)与[安全模型](../guides/security.md#inbound-allow-lan)。 |
+| `disable-keep-alive` | — | `bool` | 桌面/服务端 `false`，Android 与 iOS **`true`** | 禁用 TCP `SO_KEEPALIVE`；为 `false` 时启用保活探测（移动端需显式设 `false`，详见下方说明）。 |
 | `bind-address` | — | [`BindAddress`](types.md#bindaddress) | `0.0.0.0`（未修改且 `ipv6: true` 时自动升级为 `::`） | 顶层端口简写的监听地址，支持 `*`、`localhost`、`::`、`[::]` 或具体 IP。 |
 | `mode` | — | `rule` \| `global` \| `direct` | `rule` | 路由模式（亦接受首字母大写 `Rule`、`Global`、`Direct`）。 |
 | `log-level` | — | `trace` \| `debug` \| `info` \| `warning`（`warn`）\| `error` \| `silent`（`off`） | `info` | 日志输出级别；若环境变量 `RUST_LOG` 有效则由其覆盖。 |
 | `unified-delay` | — | `bool` | `false` | 在已建立的 HTTP 连接上执行二次测速，排除握手开销。 |
-| `ipv6` | — | `bool` | `false` | 全局 IPv6 开关。影响默认 `bind-address` 升级为 `::`、DNS 实际 IPv6 开关（`config.ipv6 && dns.ipv6`）以及 Mihomo TUN 模式自动分配 `gateway-v6`。 |
+| `ipv6` | — | `bool` | `false` | 全局 IPv6 开关：将默认 `bind-address` 升为 `::`，控制 DNS IPv6（`config.ipv6 && dns.ipv6`）及 Mihomo TUN 的 `gateway-v6`。 |
 | `interface` | `interface-name` | `string` | 无 | 启用 TUN 时的默认物理出站网卡名或 IP 地址。 |
 | `routing-mark` | — | [`SocketMark`](types.md#socketmark) | 无 | Linux（及启用 `tproxy` 的 Android）出站 socket 路由标记（`SO_MARK`）。未设 `tun.so-mark` 时由 TUN 继承，DNS 客户端也会继承。 |
+
+!!! note "TCP 保活探测默认参数"
+    当 `disable-keep-alive` 为 `false` 时，ClashRS 会自动为 TCP 套接字配置 `SO_KEEPALIVE`：
+
+    - **入站连接**：空闲 `10s`、间隔 `1s`、重试 `3` 次
+    - **出站连接**：空闲 `30s`、间隔 `10s`、重试 `6` 次
+
+    Windows 平台不设置重试次数参数。
 
 ### 外部控制与 Web 面板
 
 | YAML 键名 | 别名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `external-controller` | — | `string` | 无 | REST API TCP 监听地址（如 `127.0.0.1:9090`；`:9090` 自动补全为 `127.0.0.1:9090`）。绑定非回环地址时，必须同时配置非空 `secret` 和 CORS 来源。 |
+| `external-controller` | — | `string` | 无 | REST API TCP 监听地址（`:9090` 补全为 `127.0.0.1:9090`）；非回环绑定须同时配置 `secret` 与 CORS（见[安全模型](../guides/security.md#external-controller-security)、[REST API](../reference/api.md)）。 |
 | `external-controller-ipc` | `external-controller-unix`（Unix）、`external-controller-pipe`（Windows） | `string` | 无 | Unix Domain Socket 路径或 Windows Named Pipe（如 `\\.\pipe\clash-rs`），可与 TCP 同时启用，可被 `--controller-ipc` 覆盖。 |
 | `external-ui` | — | `string` | 无 | 外部 Web 面板目录（相对 `-d`），通过 `/ui/` 提供静态文件；为空或不存在时回退至内置面板。 |
-| `external-ui-url` | — | `string` | 无 | 当 `external-ui` 为空时自动下载并解压的压缩包 URL（`.zip`/`.tgz`）。解压 `.tgz` 时会自动剥离单一公共顶层目录（如 `dist/` 或 `./dist/`，即使归档包含显式目录条目）。支持 `#force=true` 与 `#_clash_outbound=<name>`。 |
+| `external-ui-url` | — | `string` | 无 | 当 `external-ui` 为空时自动下载解压的 `.zip`/`.tgz` 地址（支持 `#force=true`、`#_clash_outbound=<name>`）。详见[外置面板](../quick-start/gui.md#external-ui)。 |
 | `secret` | — | `string` | 无 | TCP 控制接口鉴权密钥（`Authorization: Bearer <secret>` 或 WebSocket `?token=<secret>`）；IPC 不使用该鉴权。 |
-| `external-controller-cors` | — | 对象 | 无 | CORS 策略，包含 `allow-origins: list[string]` 与 `allow-private-network: bool`（默认 `true`）。显式设置空列表 `allow-origins: []` 会覆盖 `cors-allow-origins`。 |
+| `external-controller-cors` | — | 对象 | 无 | CORS 策略：`allow-origins`（`list[string]`）与 `allow-private-network`（`bool`，默认 `true`）；显式 `[]` 会覆盖 `cors-allow-origins`。 |
 | `cors-allow-origins` | — | `list[string]` | 无 | `external-controller-cors.allow-origins` 的旧版回退字段；仅在 `external-controller-cors.allow-origins` 省略（`None`）时生效。 |
 | `mcp` | — | 对象 | `{ enable: true }` | `enable: bool`（默认 `true`）在控制器上为 AI 智能体和面板助手提供 MCP。详见 [MCP 与 AI 助手](../guides/mcp.md)。 |
 
@@ -71,13 +79,16 @@ external-controller-cors:
 
 | YAML 键名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `mmdb` | `string` | 无（`--compatibility` 下默认 `Country.mmdb`） | 国家 GeoIP MMDB 文件路径，同时支持 MaxMind `geoip2::Country` 与 Mihomo `geoip.metadb`（包括 `TELEGRAM` 等服务标签；空国家字符串按未命中处理）。供 `GEOIP` 规则与 `dns.fallback-filter.geoip` 使用。 |
+| `mmdb` | `string` | 无（`--compatibility` 下默认 `Country.mmdb`） | 国家 GeoIP MMDB 路径（支持 MaxMind `geoip2::Country` 与 Mihomo `geoip.metadb`），供 `GEOIP` 与 `dns.fallback-filter.geoip` 使用。 |
 | `mmdb-download-url` | `string` | `https://github.com/Loyalsoldier/geoip/releases/latest/download/Country.mmdb` | `mmdb` 缺失或调用 `POST /configs/geo` 时使用的下载地址。 |
 | `asn-mmdb` | `string` | 无 | ASN MMDB 数据库路径。`IP-ASN` 路由规则依赖此字段（未配置时会记录警告，且 `IP-ASN` 规则永远不会命中）。 |
 | `asn-mmdb-download-url` | `string` | `https://git.io/GeoLite2-ASN.mmdb` | `asn-mmdb` 下载地址。 |
 | `geosite` | `string` | 无（`--compatibility` 下默认 `geosite.dat`） | GeoSite 数据库路径，供 `GEOSITE` 规则使用。 |
 | `geosite-download-url` | `string` 或 `list[string]` | Loyalsoldier `v2ray-rules-dat`（Fastly jsDelivr -> GitHub Releases） | 单个 URL 或按优先级尝试的非空镜像列表；默认镜像列表优先尝试 Fastly jsDelivr（20 秒超时），失败后回退至 GitHub Releases。 |
-| `hosts` | `map[域名 -> IP \| list[IP]]` | `{}` | 静态域名到 IP 映射（仅当 `dns.use-hosts: true` 生效）。接受单个 IP 或 IP 列表（例如双栈 `[192.0.2.1, 2001:db8::1]`，参见 [`OneOrMany`](types.md#oneormany)）；无效条目会打印警告并跳过。`localhost -> 127.0.0.1` 始终内置。 |
+| `hosts` | `map[域名 -> IP \| list[IP]]` | `{}` | 静态域名到 IP 映射（需 `dns.use-hosts: true`）；支持单 IP 或列表（[`OneOrMany`](types.md#oneormany)），内置 `localhost -> 127.0.0.1`。 |
+
+- **`mmdb` 格式细节**：兼容 Mihomo `geoip.metadb` 中的服务标签（如 `TELEGRAM`）；空国家字符串按未命中处理。
+- **`hosts` 条目**：列表形式支持双栈映射（例如 `[192.0.2.1, 2001:db8::1]`）；无效条目会打印警告并跳过。
 
 ### `profile`
 
@@ -87,7 +98,9 @@ external-controller-cors:
 | --- | --- | --- | --- |
 | `store-selected` | `bool` | `true` | 将 `select` 代理组的选择结果持久化至 `cache.db`（`--compatibility` 模式下为 `clash-rs-cache.db`）。 |
 | `store-fake-ip` | `bool` | `false` | 是否将 Fake-IP 映射表持久化至磁盘；为 `false` 时使用内存存储，容量按各 Fake-IP 地址池的可分配租约数自动设定，**每个地址族上限为 `262,144`（`1 << 18`）**。 |
-| `store-smart-stats` | `bool` | `true` | 每 30 秒将 `smart` 代理组的评分统计数据持久化到缓存。设为 `false` 时会严格遵守（既不加载也不写入智能选路统计）；在配置重载前与优雅关闭时会立即刷新缓存，且不会覆盖已禁用的缓存分区。 |
+| `store-smart-stats` | `bool` | `true` | 每 30 秒持久化 `smart` 代理组评分统计（`false` 时严格遵守，既不加载也不写入）。 |
+
+配置重载前与优雅关闭时会立即刷新 `profile` 缓存，且不会覆盖已禁用的缓存分区。
 
 ```yaml
 profile:

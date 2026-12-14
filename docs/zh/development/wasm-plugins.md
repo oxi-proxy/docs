@@ -98,8 +98,8 @@ world plugin {
 | --- | --- | --- |
 | `host.log` | `log(level: log-level, message: string)` | 输出带插件名标签的 ClashRS `tracing` 日志（`trace`、`debug`、`info`、`warn`、`error`）。超过 `4,096 B` 的消息会在 UTF-8 字符边界处截断并附加 `…`。 |
 | `dialer.connect-tcp` | `async func(addr, tx) -> result<stream<u8>, string>` | 向 `addr` 建立 TCP 流（`host` 最长 `255 B`）；写入 `tx` 的字节发往上游，返回的流输出收到的字节。 |
-| `dialer.connect-tls` | `async func(addr, tls, tx) -> result<stream<u8>, string>` | 建立 TCP 连接并由宿主 `TlsClient` 完成 TLS 握手。`tls.sni` 默认回退至 `addr.host`；支持 `skip-cert-verify` 与 `alpn`（单条协议名 `1..=255 B`，编码总长 `<= 65,535 B`）。 |
-| `dialer.bind-udp` | `async func(remote, tx) -> result<stream<packet>, string>` | 绑定面向 `remote` 的 UDP 套接字；`tx` 中的数据包发往 `packet.addr`，返回的流输出收到的回复包（`packet.addr` 为发送方地址）；结束 `tx` 即关闭套接字。载荷超过 `65,535 B` 或域名超过 `255 B` 的数据包会被丢弃。 |
+| `dialer.connect-tls` | `async func(addr, tls, tx) -> result<stream<u8>, string>` | 建立 TCP 并由宿主 `TlsClient` 握手；`tls.sni` 默认 `addr.host`，支持 `skip-cert-verify` 与 `alpn`（见[资源限制](#resource-limits)）。 |
+| `dialer.bind-udp` | `async func(remote, tx) -> result<stream<packet>, string>` | 绑定面向 `remote` 的 UDP 套接字；`tx` 包发往 `packet.addr`，返回流输出回复（`addr` 为发送方），结束 `tx` 即关闭。 |
 | `dialer.resolve` | `async func(host) -> result<list<string>, string>` | 通过 ClashRS 内核 DNS（`resolve_all`）解析 `host` 并返回 IP 字面量列表。 |
 
 !!! warning "配置 `dialer-proxy` / `connect-via` 时会拒绝 `dialer.resolve`"
@@ -112,7 +112,7 @@ world plugin {
 | `proxy.create` | `static func(options: string) -> result<proxy, string>` | 静态构造函数，接收整条 YAML 代理节点配置序列化后的 JSON 字符串。返回 `Err(msg)` 会使实例启动失败并报错 `plugin rejected options: <msg>`。 |
 | `proxy.supports-udp` | `func() -> bool` | 在 `proxy.create` 成功后立即调用一次；宿主将结果缓存，并在每次 `connect_datagram()` 时校验。 |
 | `proxy.connect-stream` | `async func(dialer, target, tx) -> result<stream<u8>, string>` | 处理发往 `target` 的单条出站 TCP 流：`tx` 为客户端上行字节流，返回的流为发回客户端的下行字节流。 |
-| `proxy.connect-datagram` | `async func(dialer, tx) -> result<stream<packet>, string>` | 处理单个出站 UDP 会话：`tx` 承载客户端发出的包（`addr` 为目标地址），返回的流承载发回客户端的包（`addr` 为来源地址）。当 `tx` 结束（客户端断开）时，插件应关闭返回的流以释放资源。 |
+| `proxy.connect-datagram` | `async func(dialer, tx) -> result<stream<packet>, string>` | 处理单个出站 UDP 会话（`tx` 为客户端上行包，`addr` 为目标；返回流为回复包，`addr` 为来源）；`tx` 结束时须关闭返回流以释放资源。 |
 
 ## 运行时生命周期与语义 { #runtime-lifecycle }
 
@@ -133,7 +133,8 @@ ClashRS 在 `clash-lib/src/proxy/plugin/engine.rs` 与 `clash-lib/src/proxy/plug
 | 资源表条目数 | `65,536` | 单实例可同时持有的组件资源句柄上限（`ResourceTable::set_max_capacity`）。 |
 | Epoch 中断周期 | `10 ms` | 运行中的 guest 每 `10 ms` 让出调度权，防止 CPU 密集代码饿死 Tokio 工作线程；在 `0` 条活跃连接下持续空转的孤儿插件会在 `100` 个 tick（约 `1 s`）后被中断（trap）。 |
 | 单包 UDP 载荷上限 | `65,535 B` | 单个 UDP 数据报载荷最大值，超限包直接丢弃。 |
-| 主机名长度上限 | `255 B` | 适用于 `address.host` 与 `dialer.resolve(host)`。 |
+| 主机名长度上限 | `255 B` | 适用于 `address.host` 与 `dialer.resolve(host)`（UDP 包超长主机名直接丢弃）。 |
+| TLS ALPN 上限 | 单条 `1..=255 B` | 适用于 `dialer.connect-tls`，编码总长须 `<= 65,535 B`。 |
 | 单条日志长度上限 | `4,096 B` | `host.log` 单条消息上限，超长部分截断并附 `…`。 |
 | 字节流分片上限 | `64 KiB` | 组件字节流单次传输分片上限（配 4 分片写入队列）。 |
 | 上游排空宽限期 | `5 s` | 客户端关闭连接后等待队列中数据排空的最长时间，超时即丢弃写入端。 |

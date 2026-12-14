@@ -63,7 +63,9 @@ listeners:
 | `users` | `list[InboundUser]` | No | `[]` | Multi-user plaintext passwords; when non-empty, replaces `password`. Duplicate passwords are rejected during validation. |
 | `certificate` | `string` | No | Self-signed `localhost` cert | PEM certificate chain file path or inline PEM. Must be paired with `private-key`. |
 | `private-key` | `string` | No | Self-signed `localhost` key | PEM private key file path or inline PEM. Must be paired with `certificate`. |
-| `fallback` | `string` | No | `None` | `host:port` fallback address for TLS connections that fail password authentication (e.g. a local web server for active-probe camouflage). Unauthenticated connections are dropped when unset. Fallback forwarding runs outside the handshake timeout so active-probe streams are not cut off early. |
+| `fallback` | `string` | No | `None` | `host:port` fallback address for TLS connections failing password auth (e.g. local web server for active-probe camouflage); dropped when unset. |
+
+Fallback forwarding runs outside the handshake timeout so active-probe streams are not cut off early.
 
 ```yaml
 listeners:

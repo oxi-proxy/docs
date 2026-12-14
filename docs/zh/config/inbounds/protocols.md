@@ -63,7 +63,9 @@ listeners:
 | `users` | `list[InboundUser]` | 否 | `[]` | 多用户明文密码列表；非空时替代 `password`，校验阶段会拒绝重复密码。 |
 | `certificate` | `string` | 否 | 自动生成 `localhost` 自签证书 | PEM 证书链文件路径或内联 PEM，须与 `private-key` 成对设置或成对省略。 |
 | `private-key` | `string` | 否 | 自动生成 `localhost` 自签私钥 | PEM 私钥文件路径或内联 PEM，须与 `certificate` 成对设置或成对省略。 |
-| `fallback` | `string` | 否 | 无 | 密码认证失败的 TLS 连接回落转发地址（`host:port`，如本地 Web 服务，用于防主动探测伪装）；未设置时直接丢弃。未认证连接的回落转发在握手超时之外运行，避免主动探测回落流被提前切断。 |
+| `fallback` | `string` | 否 | 无 | 密码认证失败时的 TLS 回落转发地址（`host:port`，如本地 Web 伪装），未设置时直接丢弃。 |
+
+未认证连接的回落转发在握手超时之外运行，避免主动探测回落流被提前切断。
 
 ```yaml
 listeners:

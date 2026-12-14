@@ -46,7 +46,7 @@
 | `type` | `string` | 是 | — | 入站类型（见上表）。 |
 | `listen` | [`BindAddress`](../types.md#bindaddress) | 是 | — | 监听 IP（支持 `*`、`localhost`、`::`、`[::]` 或具体 IP）。 |
 | `port` | `u16` | 是 | — | 监听端口（须为整数）。 |
-| `allow-lan` | `bool` | 否 | 未设置（继承顶层 `allow-lan`） | 是否允许非本机地址接入（`Option<bool>`）。统一作用于**所有**入站类型（`http`、`socks`、`mixed`、`redir`、`tproxy`、`tunnel`、`shadowsocks`、`anytls`、`hysteria2`）。 |
+| `allow-lan` | `bool` | 否 | 未设置（继承顶层 `allow-lan`） | 是否允许非本机地址接入（`Option<bool>`），统一作用于全部入站类型；详见[下方规则](#allow-lan-rules)。 |
 | `fw-mark` | [`SocketMark`](../types.md#socketmark) | 否 | 无 | Linux / Android 路由标记（写入 `Session.so_mark`）。 |
 
 ```yaml
@@ -58,9 +58,13 @@ listeners:
     allow-lan: false
 ```
 
-!!! note "统一 `allow-lan` 校验与热更新"
-    - 当 `allow-lan` 为 `false` 时，监听器仅接受回环地址或本机任意本地网卡地址发起的连接（本地地址列表缓存 5 秒；IPv6 链路本地地址同时匹配 `scope_id`）。
-    - 监听器省略 `allow-lan` 时会动态跟随顶层 `allow-lan`：通过 `PATCH /configs` 修改顶层 `allow-lan` 会对所有未显式设置该字段的监听器**即时生效而无需重启端口**；而显式设置了 `allow-lan: true` 或 `allow-lan: false` 的监听器则保持固定不变。
+### `allow-lan` 校验与作用域 { #allow-lan-rules }
+
+- **统一生效**：所有入站类型（`http`、`socks`、`mixed`、`redir`、`tproxy`、`tunnel`、`shadowsocks`、`anytls`、`hysteria2`）均强制执行 `allow-lan` 检查。
+- **本机边界（`false`）**：仅接受来自回环地址或本机任意本地网卡地址发起的连接（本地接口地址缓存 5 秒；IPv6 链路本地地址同时匹配 `scope_id`）。
+- **动态继承与显式锁定**：监听器省略 `allow-lan` 时会动态跟随顶层 `allow-lan`——通过 `PATCH /configs` 修改顶层 `allow-lan` 会对所有未显式设置该字段的监听器**即时生效而无需重启端口**；而显式设置了 `allow-lan: true` 或 `allow-lan: false` 的监听器则保持固定不变。
+- **`tunnels` 简写例外**：顶层 `tunnels` 简写会按监听地址显式设置 `allow-lan`（非回环为 `true`、回环为 `false`），不受顶层全局 `allow-lan` 开关影响。
+- **局域网网关 `tproxy`**：将 `tproxy` 用作局域网网关时，需开启 `allow-lan: true`——建议在命名 `tproxy` 监听器上单独设置，使其他顶层端口简写保持仅本机可访问。另见[入站 `allow-lan` 隔离](../../guides/security.md#inbound-allow-lan)。
 
 ### 去重与认证规则
 

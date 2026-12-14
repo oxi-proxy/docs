@@ -106,9 +106,11 @@ Supports **`http`**, **`file`**, and **`inline`** types; initialized asynchronou
 
 | Type | Required Keys | Optional Keys & Defaults |
 | --- | --- | --- |
-| `http` | `type: http`, `url`, `behavior` | `header` (`{}`), `interval` (`0`), `path` (`rules/<md5(url)>`), `format` (`yaml`), `inline-rules` / `payload` (merged for `yaml`/`text`) |
-| `file` | `type: file`, `path`, `behavior` | `interval` (`None`; uses OS file watcher), `format` (`yaml`), `inline-rules` / `payload` (merged for `yaml`/`text`) |
+| `http` | `type: http`, `url`, `behavior` | `header` (`{}`), `interval` (`0`), `path` (`rules/<md5(url)>`), `format` (`yaml`), `inline-rules` / `payload` |
+| `file` | `type: file`, `path`, `behavior` | `interval` (`None`; uses OS file watcher), `format` (`yaml`), `inline-rules` / `payload` |
 | `inline` | `type: inline`, `behavior`, `inline-rules` (alias `payload`) | `path` (`rules/<md5(name)>`, unused at runtime) |
+
+For `http` and `file` rule providers, `inline-rules` / `payload` entries are merged with loaded rules when `format` is `yaml` or `text`.
 
 ```yaml
 rule-providers:

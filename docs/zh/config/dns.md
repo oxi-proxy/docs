@@ -14,16 +14,19 @@ ClashRS 内置防污染 DNS 解析器与多协议本地 DNS 服务器（支持 U
 | `listen` | `string` 或对象 | 无 | 本地 DNS 监听地址；省略则不启动本地监听服务。详见 [本地 DNS 监听](#dns-listeners)。 |
 | `enhanced-mode` | `normal` \| `fake-ip` \| `redir-host` | `normal` | `fake-ip` 从 `fake-ip-range` / `fake-ip-range6` 分配虚拟 IP。**`redir-host` 仅保留解析兼容性、实际不生效**（启动时会打印警告）。 |
 | `fake-ip-range` | CIDR 字符串 | `"198.18.0.1/16"` | `fake-ip` 模式的 IPv4 虚拟地址池（主机位至少 2 位，即 `<= /30`；设为 `""` 可禁用 IPv4 Fake-IP）。即使 `dns.enable: false` 也会校验格式。 |
-| `fake-ip-range6` | CIDR 字符串 | `""`（禁用） | `fake-ip` 模式的 IPv6 虚拟地址池（主机位至少 3 位，即 `<= /125`；设为 `""` 禁用）。需同时开启顶层 `ipv6: true` 与 `dns.ipv6: true` 才会分配虚拟 `AAAA` 租约。详见 [Fake-IP 与 `hosts` 查询行为](#fake-ip-hosts-behavior)。 |
-| `fake-ip-filter` | `list[string]` | `[]` | 跳过 Fake-IP、返回真实 IP 的域名列表（大小写不敏感，支持 `*.lan`、`+.example.com` 等 Trie 模式，以及 `rule-set:<name>` 或逗号分隔的 `rule-set:a,b`，可引用 `domain` 或 `classical` 规则集；`enhanced-mode: fake-ip` 下引用 `ipcidr` 规则集会报错）。普通出站代理的服务器域名会自动跳过以防回环。 |
+| `fake-ip-range6` | CIDR 字符串 | `""`（禁用） | `fake-ip` 模式 IPv6 地址池（`<= /125`，`""` 禁用）；需同时开启 `ipv6` 与 `dns.ipv6`。详见[Fake-IP 与 `hosts`](#fake-ip-hosts-behavior)。 |
+| `fake-ip-filter` | `list[string]` | `[]` | 跳过 Fake-IP、返回真实 IP 的域名或 `rule-set:` 列表（自动排除出站代理服务器域名）。详见下方说明。 |
 | `default-nameserver` | `list[string]` | `["114.114.114.114", "8.8.8.8"]` | 引导 DNS，用于解析 DoH/DoT 上游及 `proxy-server-nameserver` 中的域名。**不能为空，且每项主机部分必须为纯 IP 地址**。不受 `respect-rules` 影响。 |
 | `nameserver` | `list[string]` | `[]` | 主上游 DNS 列表。`dns.enable: true` 时不能为空；唯一例外是同时开启 Mihomo 风格 TUN 时，空的 `nameserver` 会自动回退为 `default-nameserver`。 |
 | `fallback` | `list[string]` | `[]` | 备用上游 DNS 列表，配合 `fallback-filter` 使用。 |
 | `fallback-filter` | 对象 | 见下文 | 控制何时采用 `fallback` 结果而非主 `nameserver` 结果的过滤规则。 |
 | `proxy-server-nameserver` | `list[string]` | `[]` | 专门用于解析出站代理服务器域名的上游 DNS（允许域名形式的 DoH/DoT，由 `default-nameserver` 引导解析）。不受 `respect-rules` 影响。 |
-| `nameserver-policy` | `ordered map[键 -> string \| list[string]]` | `{}` | 按域名或规则集指定上游 DNS，**按配置顺序匹配**（首条命中生效）。键支持单个域名/通配符、逗号分隔的多个域名（`"a.com,+.b.com"`）或 `rule-set:a,b`（支持 `domain`/`classical` 规则集，拒绝 `ipcidr`）；值接受单个上游字符串或上游字符串列表（[`OneOrMany`](types.md#oneormany)，空列表或全部被跳过会报 `InvalidConfig`）。引用的规则集加载或更新时，会自动清空 DNS 响应缓存。 |
+| `nameserver-policy` | `ordered map[键 -> string \| list[string]]` | `{}` | 按域名或 `rule-set:` 指定上游 DNS，**按配置顺序匹配**（首条命中生效）。详见下方说明。 |
 | `edns-client-subnet` | 对象 | 无 | 为上游请求附加 ECS（包含 `ipv4` 和/或 `ipv6` CIDR，至少设置其一）。若原请求已带 ECS 选项则不覆盖。 |
 | `respect-rules` | `bool` | `false` | 为 `true` 时，`nameserver`、`fallback` 与 `nameserver-policy` 的上游请求通过路由规则引擎转发（而非固定 `DIRECT`）。 |
+
+- **`fake-ip-filter` 匹配语法**：大小写不敏感，支持 `*.lan`、`+.example.com` 等 `StringTrie` 模式，以及 `rule-set:<name>` 或逗号分隔的 `rule-set:a,b`（可引用 `domain` 或 `classical` 规则集；`enhanced-mode: fake-ip` 下引用 `ipcidr` 规则集会报错）。普通出站代理的服务器域名会自动跳过以防回环。
+- **`nameserver-policy` 语法与缓存**：键支持单个域名/通配符、逗号分隔的多个域名（`"a.com,+.b.com"`）或 `rule-set:a,b`（支持 `domain`/`classical` 规则集，拒绝 `ipcidr`）；值接受单个上游字符串或上游字符串列表（[`OneOrMany`](types.md#oneormany)，空列表或全部被跳过会报 `InvalidConfig`）。引用的规则集加载或更新时，会自动清空 DNS 响应缓存。
 
 !!! note "未实现的 Mihomo DNS 字段"
     `use-system-hosts`、`cache-algorithm`、`fake-ip-filter-mode`、`direct-nameserver` 在 ClashRS 中未定义。内置响应缓存固定为 1,024 条 LRU（反向 IP→域名缓存固定容量 1,024、TTL 3 秒）。

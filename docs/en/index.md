@@ -35,7 +35,7 @@ hide:
 ## Quick Navigation
 
 - **New to ClashRS?** Start with [Quick Start](quick-start/index.md) or [GUI & Clients](quick-start/gui.md).
-- **Writing a config file?** Read [General Configuration](config/index.md), [DNS](config/dns.md), [TUN](config/tun.md), [Inbounds](config/inbounds/index.md), [Outbounds](config/outbounds/index.md), [Proxy Groups](config/proxy-groups.md), [Routing Rules](config/rules.md), and [Full Example](config/full.md).
+- **Writing a config file?** Read [General Configuration](config/index.md), [Common Types & Transports](config/types.md), [DNS](config/dns.md), [TUN](config/tun.md), [Inbounds](config/inbounds/index.md), [Outbounds](config/outbounds/index.md), [Proxy Groups](config/proxy-groups.md), [Routing Rules](config/rules.md), [Providers](config/providers.md), and [Full Example](config/full.md).
 - **Looking up CLI flags, build features, or API endpoints?** Check [Reference](reference/index.md), covering [CLI, Environment & Build Features](reference/cli.md) and [REST API & Controller](reference/api.md).
 - **Deploying or migrating ClashRS?** Browse [Guides](guides/index.md), covering [Mihomo Compatibility & Migration](guides/compatibility.md), [Security Model & Safe Paths](guides/security.md), [Transparent Proxy & Gateway](guides/transparent-proxy.md), [Server & Multi-User Deployment](guides/server-deployment.md), and [MCP & AI Assistant](guides/mcp.md).
 - **Extending or embedding ClashRS?** Build custom outbound protocols with [WebAssembly Plugin Development](development/wasm-plugins.md) or embed the core in native/mobile apps via [FFI & Mobile Integration](development/ffi-integration.md).

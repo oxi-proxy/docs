@@ -17,7 +17,7 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
 
 | YAML 字段 | 原生模式默认值 | Mihomo 兼容模式默认值 |
 | --- | --- | --- |
-| `gateway` | `198.18.0.1/24` | 仅当 `tun.enable: true`、`tun.stack` 已设置且 `dns.fake-ip-range` 非空时推导为 `<fake-ip-range network + 1>/30`，否则为 `198.18.0.1/24` |
+| `gateway` | `198.18.0.1/24` | 启用 `tun.enable`、`tun.stack` 且 `dns.fake-ip-range` 非空时为 `<fake-ip-range network + 1>/30`，否则 `198.18.0.1/24` |
 | `gateway-v6` | `dns.fake-ip-range6` 激活时自动推导（Apple 平台除外），否则为无 | `dns.fake-ip-range6` 激活时自动推导（Apple 平台除外）；否则当顶层 `ipv6: true` 时默认 `fdfe:dcba:9876::1/126` |
 | `auto-route` | `true` | `true` |
 | `auto-detect-interface` | `true`（省略时） | `true` |
@@ -31,22 +31,28 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
 | `enable` | — | `bool` | `false` | 是否启用 TUN 入站。 |
 | `device-id` | `device-url`、`device` | `string` | `"utun1989"` | 设备标识：`fd://<N>`（Unix 已打开文件描述符）、`dev://<NAME>`（Windows 支持 `dev://NAME?guid=<uuid>`）或裸名称 `<NAME>`。 |
 | `stack` | — | `mips` \| `system` \| `gvisor` \| `mixed` | 无 | Mihomo 兼容字段；运行时统一使用内置 Rust 协议栈（`watfaq_netstack`）。 |
-| `dns-mode` | — | `""`（`Auto`）\| `disabled` \| `native` \| `hijack` | 无（Mihomo 模式默认 `Auto`） | 控制 TUN 网卡 DNS 配置与 WFP DNS 阻断策略（Windows 上生效显著）。当 `tun.enable: true` 且 DNS 或 TUN DNS 拦截未启用时，设置 `dns-mode: native` 或 `hijack` 会返回 `InvalidConfig`。 |
-| `auto-detect-interface` | — | `bool` | `true`（省略时） | 省略或设为 `true` 时，在所有模式下均开启出站物理网卡探测与网络变更监听（未显式设置顶层 `interface` 时）；设为 `false` 则同时禁用两者。macOS、Windows（事件驱动的 `NotifyRouteChange2` / `NotifyIpInterfaceChange` / `NotifyUnicastIpAddressChange`）与 Linux（rtnetlink）均会监听默认路由与网络变化，自动重选出站网卡、重建 TUN 协议栈并重连 DNS 上游。 |
+| `dns-mode` | — | `""`（`Auto`）\| `disabled` \| `native` \| `hijack` | 无（Mihomo 模式默认 `Auto`） | 控制 TUN 网卡 DNS 配置与 WFP DNS 阻断（Windows 上生效显著）；`native`/`hijack` 要求已启用 DNS 与 TUN DNS 拦截（见下方说明）。 |
+| `auto-detect-interface` | — | `bool` | `true`（省略时） | 省略或 `true` 时开启出站网卡探测与网络变更监听（未设顶层 `interface` 时）；`false` 同时禁用（见下方说明）。 |
 | `strict-route` | — | `bool` | `false` | 严格防泄漏路由（仅当 `auto-route` 为 `true` 时生效）。目前在 Windows 上通过 WFP 实现；单独设置此项不会触发共享配置默认值。 |
-| `auto-redirect` | — | `bool` | `false` | Mihomo 兼容字段。**在 Linux 上当 `tun.enable: true` 且 `auto-redirect: true` 时会直接返回 `InvalidConfig` 错误**（ClashRS 不提供 Linux redirect 后端）；其他平台接受并忽略。 |
+| `auto-redirect` | — | `bool` | `false` | Mihomo 兼容字段；**Linux 开启 TUN 时设为 `true` 返回 `InvalidConfig`**（无 redirect 后端），其他平台忽略。 |
 | `exclude-interface` | — | `list[string]` | `[]` | **仅 Windows 编译存在的兼容字段**（运行时不做过滤）；非 Windows 平台不存在此字段。 |
 | `gateway` | — | IPv4 CIDR | `198.18.0.1/24`（`tun.enable` + `stack` + 非空 `fake-ip-range` 时为 `<fake-ip-range network + 1>/30`） | TUN 接口 IPv4 地址与网段。 |
-| `gateway-v6` | — | IPv6 CIDR | 由 `dns.fake-ip-range6` 推导（非 Apple），或 `fdfe:dcba:9876::1/126`（Mihomo + `ipv6: true`），否则无 | TUN 接口 IPv6 地址与网段（配置即启用 TUN IPv6）。省略时的推导顺序：（1）当 `tun.enable`、`dns.enable`、`dns.ipv6`、`enhanced-mode: fake-ip` 与 `fake-ip-range6` 均设置时，推导为 `<fake-ip-range6 network + 1>/<prefix_len>`（Apple 平台除外）；（2）否则在共享配置模式且顶层 `ipv6: true` 时默认 `fdfe:dcba:9876::1/126`。若显式设置的 `gateway-v6` 位于 `fake-ip-range6` 的可分配租约范围内，会报 `InvalidConfig`。 |
+| `gateway-v6` | — | IPv6 CIDR | 由 `dns.fake-ip-range6` 推导（非 Apple），或 `fdfe:dcba:9876::1/126`（Mihomo + `ipv6: true`），否则无 | TUN 接口 IPv6 地址与网段（配置即启用 TUN IPv6）；省略时按规则推导，且不可落入 `fake-ip-range6` 租约范围（见下方说明）。 |
 | `routes` | — | `list[CIDR]` | 无 | 原生模式下的自定义路由网段列表。当 `auto-route: true` 时，会先将 `routes` 合并进纳入网段，再扣除 `route-exclude-address`。 |
 | `route-all` | — | `bool` | `false` | 原生模式下的全流量接管开关（仅在 `auto-route: false` 时生效）。 |
-| `auto-route` | — | `bool` | **`true`**（原生与 Mihomo 模式均默认） | 自动安装系统路由；若需仅使用原生 `route-all` / `routes`，请显式设置 `auto-route: false`。此时仍会触发共享配置默认值。当 `dns.enable: true` 且省略 `dns-hijack` 时，默认劫持 `any:53`。要关闭劫持，请设置 `dns-hijack: false`。若已显式指定 `dns-mode: native` 或 `hijack`，还需改为 `dns-mode: disabled`，否则启用 TUN 时会报 `InvalidConfig`。 |
+| `auto-route` | — | `bool` | **`true`**（原生与 Mihomo 模式均默认） | 自动安装系统路由；显式设 `false` 可仅使用原生 `route-all` / `routes`（仍会触发共享配置默认值，详见下方说明）。 |
 | `route-address` | — | `list[CIDR]` | `[]` | 纳入 TUN 的目标网段（需 `auto-route: true`）；若为空且设置了 `route-exclude-address`，默认从 `0.0.0.0/0`（及 IPv6 `::/0`）开始拆分。 |
 | `route-exclude-address` | — | `list[CIDR]` | `[]` | 从接管网段中排除的 CIDR 列表（需 `auto-route: true`），内部自动做子网拆分。 |
 | `mtu` | — | `u16` | Windows `65535`，其他平台 `1500` | TUN 接口 MTU。 |
 | `so-mark` | — | [`SocketMark`](types.md#socketmark) | Linux 回退顺序：`tun.so-mark` -> `routing-mark` -> `route-table`（`2468`） | Linux / Android 策略路由防环标记（Linux `auto-route: true` 全路由模式下按上述顺序回退）。 |
 | `route-table` | — | `u32` | `2468` | Linux 策略路由表编号（同时作为 `so-mark` 最终回退值）；FreeBSD 上用作 bypass FIB 编号。 |
 | `dns-hijack` | — | `bool` 或 `list[string]` | 原生关闭 / Mihomo `["any:53"]`（仅当 `dns.enable: true`） | TUN 内 DNS 劫持规则，详见下文。 |
+
+### 关键字段联动说明
+
+- **`gateway-v6` 推导顺序**：省略时按以下顺序推导：（1）当 `tun.enable`、`dns.enable`、`dns.ipv6`、`enhanced-mode: fake-ip` 与 `fake-ip-range6` 均已设置时，推导为 `<fake-ip-range6 network + 1>/<prefix_len>`（Apple 平台除外）；（2）否则在共享配置模式且顶层 `ipv6: true` 时默认 `fdfe:dcba:9876::1/126`。若显式设置的 `gateway-v6` 位于 `fake-ip-range6` 的可分配租约范围内，会报 `InvalidConfig`。
+- **`auto-route: false` 与 `dns-hijack` / `dns-mode`**：显式设置 `auto-route: false` 仍会触发共享配置默认值——在 `dns.enable: true` 且省略 `dns-hijack` 时默认劫持 `any:53`，如需关闭请显式设置 `dns-hijack: false`。只要 `tun.enable: true` 且未启用 DNS 或 TUN DNS 拦截，将 `dns-mode` 设为 `native` 或 `hijack` 就会返回 `InvalidConfig`（关闭劫持时请同步改为 `dns-mode: disabled`）。
+- **网络变更监听（`auto-detect-interface`）**：所有模式下启用（且未显式设置顶层 `interface`）时，macOS、Windows（事件驱动的 `NotifyRouteChange2` / `NotifyIpInterfaceChange` / `NotifyUnicastIpAddressChange`）与 Linux（rtnetlink）均会监听默认路由与网络变化，自动重选出站网卡、重建 TUN 协议栈并重连 DNS 上游。
 
 ### `dns-hijack` 两种写法差异
 

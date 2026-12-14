@@ -13,7 +13,7 @@ For transport block details (`ws-opts`, `h2-opts`, `grpc-opts`, `xhttp-opts`), s
 | `name`, `server`, `port`, `connect-via` | `dialer-proxy` | Common | Yes (except `connect-via`) | — | Standard outbound options. |
 | `uuid` | — | `string` | Yes | — | Standard UUID. |
 | `alter-id` | `alterId` | `u16` | Yes | — | Use `0` for AEAD. |
-| `cipher` | — | `string` | Recommended | `""` | Must be one of `auto`, `aes-128-gcm`, `chacha20-poly1305`, or `none` (case-insensitive). **Leaving it omitted fails at dial time** with `invalid security`; `auto` selects `aes-128-gcm` on `x86_64`/`aarch64`/`s390x` and `chacha20-poly1305` elsewhere. |
+| `cipher` | — | `string` | Recommended | `""` | One of `auto`, `aes-128-gcm`, `chacha20-poly1305`, or `none` (case-insensitive). **Omitting it fails at dial time** with `invalid security` (see note below). |
 | `udp` | — | `bool` | No | `true` | Enable UDP relay (uses per-destination associations, up to 256 destinations per client socket). |
 | `tls` | — | `bool` | No | `false` | Enable TLS. |
 | `skip-cert-verify` | — | `bool` | No | `false` | Skip TLS certificate verification. |
@@ -24,6 +24,8 @@ For transport block details (`ws-opts`, `h2-opts`, `grpc-opts`, `xhttp-opts`), s
 | `grpc-opts` | — | [`GrpcOpt`](../types.md#grpc-opts) | When `network: grpc` | `None` | gRPC options (malformed values return a config error cleanly). |
 | `xhttp-opts` | `splithttp-opts` | [`XhttpOpt`](../types.md#xhttp-opts) | Optional for `xhttp`/`splithttp` | Default `XhttpOpt` | XHTTP / SplitHTTP options. |
 | `tls-cert`, `tls-key` | — | `string` | No | `None` | Paired mTLS client certificate and private key. |
+
+`cipher: auto` selects `aes-128-gcm` on `x86_64`, `aarch64`, and `s390x`, and `chacha20-poly1305` on all other architectures.
 
 ## Example
 
