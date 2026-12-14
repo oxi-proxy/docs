@@ -13,7 +13,7 @@ ClashRS can be driven by desktop GUI launchers, mobile apps built on `clash-ffi`
 ClashRS supports Mihomo-compatible profiles and TUN settings used by Clash Verge:
 
 1. Select **ClashRS** as the core in Clash Verge settings.
-2. Keep configuration files and all referenced assets (GeoData, providers, certificates) inside the working directory (or list extra roots in `SAFE_PATHS`), because ClashRS enforces [Safe Paths](../guides/compatibility.md#safe-paths) by default.
+2. Keep configuration files and all referenced assets (GeoData, providers, certificates) inside the working directory (or list extra roots in `SAFE_PATHS`), because ClashRS enforces [Safe Paths](../guides/security.md#safe-paths) by default.
 3. When enabling **TUN** on Windows, all stack choices (`system`, `gvisor`, `mixed`) use the same native ClashRS Rust network stack, and Windows MSVC builds embed Wintun automatically (other Windows builds load `wintun.dll`).
 
 ### clash-rs-desktop (Proof of Concept)

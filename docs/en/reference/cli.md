@@ -17,7 +17,7 @@ Usage: clash-rs [OPTIONS]
 | `--log-file <LOG_FILE>` | `-l` | None | Append logs to a file in addition to standard output (creates the file if it does not exist; accepts absolute paths as-is, relative paths resolve under `$CWD`). |
 | `--controller-ipc <IPC_PATH>` | `--ext-ctl-unix`, `--ext-ctl-pipe` (single-dash `-ext-ctl-unix` / `-ext-ctl-pipe` also accepted) | None | Overrides `external-controller-ipc` in config. Preserved across config reloads. |
 | `--controller-pipe-sddl <SDDL>` | Windows only (env: `LISTEN_NAMEDPIPE_SDDL`) | None | Sets the Windows Named Pipe SDDL security descriptor for the IPC controller. CLI flag overrides the environment variable. Preserved across reloads. |
-| `--compatibility` | — | `false` | Enables Mihomo compatibility mode (default `Country.mmdb` / `geosite.dat`, separate `clash-rs-cache.db`). See [Mihomo Compatibility](../guides/compatibility.md). |
+| `--compatibility` | — | `false` | Enables Mihomo compatibility mode (default `Country.mmdb` / `geosite.dat`, separate `clash-rs-cache.db`). See [Mihomo Compatibility & Migration](../guides/compatibility.md). |
 | `--strict-config` | — | `false` | Rejects any unknown YAML keys at any nesting depth. By default, unknown keys are silently ignored for Mihomo / Clash compatibility. (Note: hot reloads via `PUT /configs` do not apply `--strict-config`.) |
 | `--help-improve` | — | `false` | Enables opt-in crash reporting (Sentry). |
 | `--help` | `-h` | — | Prints CLI help. |
@@ -43,7 +43,7 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | Variable | Format / Values | Default | Effect |
 | --- | --- | --- | --- |
 | `CLASH_RS_COMPATIBILITY_MODE` | `1` or `true` (case-insensitive, trimmed) | Disabled | Equivalent to passing `--compatibility`. Useful for launchers with fixed command lines. |
-| `SAFE_PATHS` | OS path list (`:` on Unix, `;` on Windows) of absolute directories | Empty | Additional root directories allowed for config-referenced assets (GeoData, providers, certificates, `external-ui`, API reload paths). See [Safe Paths](../guides/compatibility.md#safe-paths). |
+| `SAFE_PATHS` | OS path list (`:` on Unix, `;` on Windows) of absolute directories | Empty | Additional root directories allowed for config-referenced assets (GeoData, providers, certificates, `external-ui`, API reload paths). See [Safe Paths](../guides/security.md#safe-paths). |
 | `SKIP_SAFE_PATH_CHECK` | `1`, `t`, `T`, `true`, `TRUE`, `True` | Disabled | Disables safe-path confinement. |
 | `LISTEN_NAMEDPIPE_SDDL` | Windows SDDL string | `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)` | Default SDDL applied to the Windows Named Pipe IPC controller when `--controller-pipe-sddl` is not passed. |
 | `CLASH_RS_MEM_LIMIT_MB` | `<MB>`, `<MB>:soft`, or `<MB>:hard` (`MB > 0`) | `0` (unlimited) | Enables memory limit management. When built with `jemallocator` (automatically skipped on Windows MSVC) and `MALLOC_CONF` is unset, also lowers jemalloc arena `dirty_decay_ms` and `muzzy_decay_ms` to `1000` ms for faster RSS reclamation. |

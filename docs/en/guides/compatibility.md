@@ -1,6 +1,9 @@
-# Mihomo Compatibility & Safe Paths
+# Mihomo Compatibility & Migration
 
-ClashRS can operate as a drop-in replacement for Mihomo in launchers such as Clash Verge while enforcing strict filesystem path confinement for configuration-supplied assets.
+ClashRS can operate as a drop-in replacement for Mihomo in launchers such as Clash Verge and load most existing Mihomo profiles with minimal adjustments.
+
+!!! note "Safe Paths Apply in Both Modes"
+    Both normal and compatibility modes confine configuration-supplied paths to the working directory (`-d`) by default. See [Security Model & Safe Paths](security.md#safe-paths) for `SAFE_PATHS` and symlink rules.
 
 ## Mihomo Compatibility Mode
 
@@ -26,7 +29,7 @@ Enable compatibility mode when sharing a data directory and GeoData files with M
 
 ### What Compatibility Mode Changes
 
-1. **Default GeoData paths** (applied only when omitted in YAML; preserved across profile reloads):
+1. **Default GeoData paths** (applied only when omitted in YAML; preserved across profile reloads; resolved under [Safe Paths](security.md#safe-paths)):
 
     | YAML Key | Default in Compatibility Mode |
     | --- | --- |
@@ -39,44 +42,6 @@ Enable compatibility mode when sharing a data directory and GeoData files with M
 
 3. **Single-dash IPC flag aliases**:
    - ClashRS automatically rewrites `-ext-ctl-unix` and `-ext-ctl-pipe` to `--ext-ctl-unix` / `--ext-ctl-pipe` before parsing CLI options.
-
----
-
-## Safe Paths { #safe-paths }
-
-By default, ClashRS confines **all configuration-supplied paths** to the working directory (`-d`, or current directory when omitted) in **both** normal and compatibility modes. This applies to:
-
-- GeoData files (`mmdb`, `asn-mmdb`, `geosite`)
-- Provider files and local caches (`proxy-providers`, `rule-providers`, `inbound-providers`)
-- TLS certificates and keys (`tls-cert`, `tls-key`, `certificate`, `private-key`, `ca-cert`)
-- Dashboard directory (`external-ui`)
-- WebAssembly plugin files (`plugins.<name>.path`)
-- Explicit profile paths submitted via `PUT /configs`
-
-!!! tip "Startup profile outside `-d`"
-    You may still pass a startup profile outside `-d` via `-c` / `-f`. Subsequent `PUT /configs` reloads with an empty `path` and `payload` keep that startup file.
-
-### Allowing Extra Directories (`SAFE_PATHS`)
-
-Set `SAFE_PATHS` in the process environment to allow additional absolute root directories (separated by `:` on Unix or `;` on Windows):
-
-```bash
-# Linux / macOS
-SAFE_PATHS=/srv/providers:/srv/geodata clash-rs -d /etc/clash -c config.yaml
-```
-
-```powershell
-# Windows PowerShell
-$env:SAFE_PATHS = "C:\clash\providers;C:\clash\geodata"
-clash-rs -d C:\clash -c config.yaml
-```
-
-- An explicitly listed root directory may be a symlink or Windows junction (resolved once at startup; overlapping roots pick the most specific match).
-- Any symlink or Windows reparse point **below** an allowed root is rejected.
-
-### Disabling Safe Paths (`SKIP_SAFE_PATH_CHECK`)
-
-To opt out of safe-path checking, set `SKIP_SAFE_PATH_CHECK` to `1`, `t`, `T`, `true`, `TRUE`, or `True`. Both `SAFE_PATHS` and `SKIP_SAFE_PATH_CHECK` are read once at startup.
 
 ---
 
@@ -99,3 +64,4 @@ To opt out of safe-path checking, set `SKIP_SAFE_PATH_CHECK` to `1`, `t`, `T`, `
 | `proxy-groups` `filter` / `include-all` | Not implemented |
 | `rules`: `FINAL`, `SUB-RULE`, `UID` | Not supported (use `MATCH` instead of `FINAL`); `IP-ASN` is supported with `asn-mmdb` |
 | `rule-providers` `format: mrs` | Supported for `domain` and `ipcidr` (`classical` unsupported) |
+| External paths outside `-d` | Confined by default; see [Safe Paths](security.md#safe-paths) to allow extra roots via `SAFE_PATHS` |

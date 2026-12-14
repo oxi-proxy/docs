@@ -2,7 +2,7 @@
 
 提供者用于从远程 HTTP、本地文件（支持操作系统文件监听自动热重载）或内联列表动态加载代理节点、路由规则和入站监听器。
 
-所有本地文件与缓存 `path` 均相对 `-d` 解析，并受 [安全路径](../guides/compatibility.md#safe-paths) 检查约束。
+所有本地文件与缓存 `path` 均相对 `-d` 解析，并受 [安全路径](../guides/security.md#safe-paths) 检查约束。
 
 !!! note "HTTP 请求头、状态校验、首次加载重试与重载生命周期"
     - **自定义 `header`**：所有 `type: http` 提供者（`proxy-providers`、`rule-providers` 与 `inbound-providers`）均支持 `header`（`map[string -> string | list[string]]`，可选，默认空）。未显式覆盖 `User-Agent` 时默认发送 `User-Agent: clash-rs/<version>`；请求头名称与值会在配置加载时校验。

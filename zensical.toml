@@ -60,7 +60,11 @@ nav = [
     { "REST API & controller" = "reference/api.md" },
   ] },
   { "Guides" = [
-    { "Mihomo compatibility & safe paths" = "guides/compatibility.md" },
+    "guides/index.md",
+    { "Mihomo compatibility & migration" = "guides/compatibility.md" },
+    { "Security model & safe paths" = "guides/security.md" },
+    { "Transparent proxy & gateway" = "guides/transparent-proxy.md" },
+    { "Server & multi-user deployment" = "guides/server-deployment.md" },
     { "MCP & AI assistant" = "guides/mcp.md" },
   ] },
   { "Development" = [

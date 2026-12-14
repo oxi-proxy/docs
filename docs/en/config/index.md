@@ -67,7 +67,7 @@ external-controller-cors:
 
 ### GeoData & Static Hosts
 
-GeoData files are resolved relative to `-d` (subject to [Safe Paths](../guides/compatibility.md#safe-paths)) and are **only loaded/downloaded when their path is configured** (or automatically defaulted in `--compatibility` mode).
+GeoData files are resolved relative to `-d` (subject to [Safe Paths](../guides/security.md#safe-paths)) and are **only loaded/downloaded when their path is configured** (or automatically defaulted in `--compatibility` mode).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |

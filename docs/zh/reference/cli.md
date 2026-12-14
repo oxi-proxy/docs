@@ -17,7 +17,7 @@ Usage: clash-rs [OPTIONS]
 | `--log-file <LOG_FILE>` | `-l` | 无 | 在终端输出之外将日志追加写入文件（文件不存在时自动创建；支持直接传入绝对路径，相对路径基于 `$CWD` 解析）。 |
 | `--controller-ipc <IPC_PATH>` | `--ext-ctl-unix`、`--ext-ctl-pipe`（亦兼容单横线 `-ext-ctl-unix`、`-ext-ctl-pipe`） | 无 | 覆盖配置中的 `external-controller-ipc`（Unix Domain Socket 或 Windows Named Pipe 路径），配置热重载时自动保留。 |
 | `--controller-pipe-sddl <SDDL>` | 仅 Windows（绑定环境变量 `LISTEN_NAMEDPIPE_SDDL`） | 无 | 设置控制器 Windows Named Pipe 的 SDDL 安全描述符。CLI 参数优先于环境变量，热重载时保留。 |
-| `--compatibility` | — | `false` | 开启 Mihomo 兼容模式（默认加载 `Country.mmdb` / `geosite.dat`，并使用独立的 `clash-rs-cache.db`）。详见 [Mihomo 兼容与安全路径](../guides/compatibility.md)。 |
+| `--compatibility` | — | `false` | 开启 Mihomo 兼容模式（默认加载 `Country.mmdb` / `geosite.dat`，并使用独立的 `clash-rs-cache.db`）。详见 [Mihomo 兼容与迁移](../guides/compatibility.md)。 |
 | `--strict-config` | — | `false` | 严格配置模式：拒绝任意嵌套层级上的未知 YAML 字段。默认关闭（静默忽略未知字段以兼容 Mihomo 等配置）。注意：通过 `PUT /configs` 热重载时不应用严格模式。 |
 | `--help-improve` | — | `false` | 开启可选的崩溃上报（Sentry）。 |
 | `--help` | `-h` | — | 打印帮助信息。 |
@@ -43,7 +43,7 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | 环境变量 | 格式 / 取值 | 默认值 | 作用 |
 | --- | --- | --- | --- |
 | `CLASH_RS_COMPATIBILITY_MODE` | `1` 或 `true`（忽略首尾空白与大小写） | 关闭 | 等同于传入 `--compatibility`，适合命令行固定的启动器。 |
-| `SAFE_PATHS` | 绝对目录列表（Unix 用 `:` 分隔，Windows 用 `;` 分隔） | 空 | 允许配置文件在工作目录之外额外访问的根目录（用于 GeoData、Provider、证书、`external-ui`、重载路径等）。详见 [安全路径](../guides/compatibility.md#safe-paths)。 |
+| `SAFE_PATHS` | 绝对目录列表（Unix 用 `:` 分隔，Windows 用 `;` 分隔） | 空 | 允许配置文件在工作目录之外额外访问的根目录（用于 GeoData、Provider、证书、`external-ui`、重载路径等）。详见 [安全路径](../guides/security.md#safe-paths)。 |
 | `SKIP_SAFE_PATH_CHECK` | `1`、`t`、`T`、`true`、`TRUE`、`True` | 关闭 | 跳过安全路径校验。 |
 | `LISTEN_NAMEDPIPE_SDDL` | Windows SDDL 字符串 | `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)` | 未传 `--controller-pipe-sddl` 时，为 Windows Named Pipe 控制接口应用的默认 SDDL。 |
 | `CLASH_RS_MEM_LIMIT_MB` | `<MB>`、`<MB>:soft` 或 `<MB>:hard`（`MB > 0`） | `0`（不限制） | 启用内存上限管理。若编译启用了 `jemallocator`（Windows MSVC 上自动跳过）且未设置 `MALLOC_CONF`，同时会将 jemalloc arena 的 `dirty_decay_ms` 与 `muzzy_decay_ms` 调低至 `1000` ms 以加速 RSS 回收。 |

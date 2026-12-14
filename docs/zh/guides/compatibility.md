@@ -1,6 +1,9 @@
-# Mihomo 兼容模式与安全路径
+# Mihomo 兼容与迁移
 
-ClashRS 可直接作为 Mihomo 的替代内核用于 Clash Verge 等启动器，同时默认对配置中引用的外部文件路径实施严格的安全路径约束。
+ClashRS 可直接作为 Mihomo 的替代内核用于 Clash Verge 等启动器，并以最小改造成本加载大多数现有 Mihomo 配置文件。
+
+!!! note "安全路径在两种模式下均默认生效"
+    无论普通模式还是兼容模式，ClashRS 默认均将配置文件引用的外部路径限定在工作目录（`-d`）以内。关于 `SAFE_PATHS` 与符号链接规则，请参阅 [安全模型与安全路径](security.md#safe-paths)。
 
 ## Mihomo 兼容模式
 
@@ -26,7 +29,7 @@ ClashRS 可直接作为 Mihomo 的替代内核用于 Clash Verge 等启动器，
 
 ### 兼容模式带来的变化
 
-1. **自动补全 GeoData 默认路径**（仅在 YAML 中未显式设置时生效，配置热重载后持续保留）：
+1. **自动补全 GeoData 默认路径**（仅在 YAML 中未显式设置时生效，配置热重载后持续保留，并受 [安全路径](security.md#safe-paths) 约束）：
 
     | YAML 字段 | 兼容模式默认值 |
     | --- | --- |
@@ -39,44 +42,6 @@ ClashRS 可直接作为 Mihomo 的替代内核用于 Clash Verge 等启动器，
 
 3. **兼容单短横线 IPC 参数**：
    - 命令行解析前会自动将 `-ext-ctl-unix` / `-ext-ctl-pipe` 规范化为 `--ext-ctl-unix` / `--ext-ctl-pipe`。
-
----
-
-## 安全路径（`SafePaths`） { #safe-paths }
-
-无论普通模式还是兼容模式，ClashRS 默认都将**配置文件中提供的所有外部路径**限定在工作目录（`-d`，缺省为当前目录）以内，覆盖范围包括：
-
-- GeoData 文件（`mmdb`、`asn-mmdb`、`geosite`）
-- Provider 本地文件与缓存（`proxy-providers`、`rule-providers`、`inbound-providers`）
-- TLS 证书与私钥（`tls-cert`、`tls-key`、`certificate`、`private-key`、`ca-cert`）
-- 外部面板目录（`external-ui`）
-- WebAssembly 插件文件（`plugins.<name>.path`）
-- 通过 `PUT /configs` 传入的显式配置文件路径
-
-!!! tip "启动配置位于 `-d` 之外"
-    启动时仍允许通过 `-c` / `-f` 指定工作目录之外的配置文件；后续向 `PUT /configs` 发送空的 `path` 与 `payload` 重载时，会继续沿用该启动配置路径。
-
-### 允许额外根目录（`SAFE_PATHS`）
-
-在进程环境变量中设置 `SAFE_PATHS` 指定额外允许的绝对目录（Unix 用 `:` 分隔，Windows 用 `;` 分隔）：
-
-```bash
-# Linux / macOS
-SAFE_PATHS=/srv/providers:/srv/geodata clash-rs -d /etc/clash -c config.yaml
-```
-
-```powershell
-# Windows PowerShell
-$env:SAFE_PATHS = "C:\clash\providers;C:\clash\geodata"
-clash-rs -d C:\clash -c config.yaml
-```
-
-- 显式列出的根目录本身可以是符号链接或 Windows Junction（启动时解析一次，重叠时取最具体路径）；
-- 但根目录之下的任意子路径均**禁止**再出现符号链接或 Windows reparse point。
-
-### 跳过安全路径检查（`SKIP_SAFE_PATH_CHECK`）
-
-将 `SKIP_SAFE_PATH_CHECK` 设为 `1`、`t`、`T`、`true`、`TRUE` 或 `True` 可关闭安全路径检查。`SAFE_PATHS` 与 `SKIP_SAFE_PATH_CHECK` 均仅在启动时读取一次。
 
 ---
 
@@ -99,3 +64,4 @@ clash-rs -d C:\clash -c config.yaml
 | `proxy-groups` 的 `filter` / `include-all` | 未实现 |
 | 规则 `FINAL`、`SUB-RULE`、`UID` | 不支持（`FINAL` 请改用 `MATCH`）；`IP-ASN` 已支持（配合 `asn-mmdb`） |
 | `rule-providers` 的 `format: mrs` | 支持 `domain` 与 `ipcidr`（`classical` 不支持） |
+| 位于 `-d` 之外的外部文件路径 | 默认受限；如需放行额外根目录，请参阅 [安全路径](security.md#safe-paths)（`SAFE_PATHS`） |

@@ -67,7 +67,7 @@ external-controller-cors:
 
 ### GeoData 与静态 Hosts
 
-所有 GeoData 路径均相对 `-d` 解析（受 [安全路径](../guides/compatibility.md#safe-paths) 限制），**仅在显式配置路径时（或 `--compatibility` 模式下自动补全默认路径时）才会加载或自动下载**。
+所有 GeoData 路径均相对 `-d` 解析（受 [安全路径](../guides/security.md#safe-paths) 限制），**仅在显式配置路径时（或 `--compatibility` 模式下自动补全默认路径时）才会加载或自动下载**。
 
 | YAML 键名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

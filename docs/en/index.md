@@ -37,7 +37,7 @@ hide:
 - **New to ClashRS?** Start with [Quick Start](quick-start/index.md) or [GUI & Clients](quick-start/gui.md).
 - **Writing a config file?** Read [General Configuration](config/index.md), [DNS](config/dns.md), [TUN](config/tun.md), [Inbounds](config/inbounds/index.md), [Outbounds](config/outbounds/index.md), [Proxy Groups](config/proxy-groups.md), [Routing Rules](config/rules.md), and [Full Example](config/full.md).
 - **Looking up CLI flags, build features, or API endpoints?** Check [Reference](reference/index.md), covering [CLI, Environment & Build Features](reference/cli.md) and [REST API & Controller](reference/api.md).
-- **Migrating from Mihomo or connecting AI agents?** See [Mihomo Compatibility & Safe Paths](guides/compatibility.md) and [MCP & AI Assistant](guides/mcp.md).
+- **Deploying or migrating ClashRS?** Browse [Guides](guides/index.md), covering [Mihomo Compatibility & Migration](guides/compatibility.md), [Security Model & Safe Paths](guides/security.md), [Transparent Proxy & Gateway](guides/transparent-proxy.md), [Server & Multi-User Deployment](guides/server-deployment.md), and [MCP & AI Assistant](guides/mcp.md).
 - **Contributing to ClashRS?** Read the [Developer Guide](development/index.md) covering [Cancellation Safety](development/cancellation-safety.md), [Graceful Shutdown](development/graceful-shutdown.md), [Structured Concurrency](development/structured-concurrency.md), and [Error Handling](development/error-handling.md).
 
 ## Links

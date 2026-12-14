@@ -2,7 +2,7 @@
 
 Providers load proxies, rules, or inbound listeners dynamically from remote HTTP endpoints, local files (with automatic OS filesystem hot-reload watching), or inline definitions.
 
-All local file and cache `path` values resolve relative to `-d` and are validated against [Safe Paths](../guides/compatibility.md#safe-paths).
+All local file and cache `path` values resolve relative to `-d` and are validated against [Safe Paths](../guides/security.md#safe-paths).
 
 !!! note "HTTP Headers, Status Checks, Initial-Load Retries & Reload Lifecycle"
     - **Custom `header`**: All `type: http` providers (`proxy-providers`, `rule-providers`, and `inbound-providers`) support `header` (`map[string -> string | list[string]]`, optional, default empty). Requests default to `User-Agent: clash-rs/<version>` unless overridden by a `User-Agent` header; header names and values are validated at config load time.
