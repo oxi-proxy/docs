@@ -37,8 +37,9 @@ shutdown_token（由 clash-bin 信号处理器、clash_lib::shutdown() 或调用
 
 components_token（每代 RuntimeComponents 由 create_components 独立创建的根令牌）
 ├── inbound_manager_token
-├── dns_listener_token
-└── tun_runner_token
+└── dns_listener_token
+
+tun_runner_token（TUN 转发的独立根令牌，由 start 显式调用 tun_runner.stop() 停止转发）
 ```
 
 !!! tip "在早退路径上使用 `drop_guard()`"

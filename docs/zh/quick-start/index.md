@@ -70,7 +70,7 @@
 | `plus` | `standard` 全部能力 + `onion`（Tor）+ `plugin`（WebAssembly 出站插件） |
 | `plugin` | 基于 Wasmtime 的 WebAssembly 出站协议插件 |
 | `perf` | `plus` 全部能力 + `jemallocator`（Windows MSVC 上自动跳过 `jemallocator`） |
-| `naive` / `naive-static` / `naive-download` | Naive 出站（基于 Cronet）；**默认未启用** |
+| `naive` / `naive-static` / `naive-download` | 多数[官方预编译包](../config/outbounds/naive.md)已内置 Naive 并静态链接 Cronet。Cargo 默认特性不包含 Naive。 |
 | `telemetry` | OpenTelemetry / Jaeger 链路追踪导出 |
 
 ## 编写最小配置

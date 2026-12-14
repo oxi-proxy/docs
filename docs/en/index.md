@@ -9,7 +9,7 @@ hide:
 **ClashRS** is a high-performance, rule-based network proxy core written in Rust. It lets you route TCP and UDP traffic flexibly across multiple proxy protocols, built-in anti-spoofing DNS, transparent proxying / TUN devices, and dynamic remote providers.
 
 !!! info "Documentation Baseline"
-    This manual reflects **ClashRS v0.12.x** (`oxi-proxy/clash-rs`), including Mihomo compatibility mode, default safe path enforcement, MCP & AI assistant support, multi-protocol listeners, and all currently supported inbound and outbound protocols.
+    This manual reflects **ClashRS v0.12.2** (`oxi-proxy/clash-rs`), including Mihomo compatibility mode, default safe path enforcement, MCP & AI assistant support, multi-protocol listeners, and all currently supported inbound and outbound protocols.
 
 ## Key Features
 

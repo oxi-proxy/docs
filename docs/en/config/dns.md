@@ -118,7 +118,7 @@ Write it either as `rules` or with the Mihomo-compatible fields. Setting both is
 ### `rules` (Recommended) { #fallback-filter-rules }
 
 !!! note "Version"
-    `rules` requires a release newer than v0.12.1. Older versions ignore it and use the defaults of the Mihomo-compatible fields.
+    `rules` requires v0.12.2 or later. Older versions ignore it and use the defaults of the Mihomo-compatible fields.
 
 Each rule is `TYPE,payload,target`, where the target is `nameserver` or `fallback`. The first matching rule applies, and the last rule must be `MATCH`.
 

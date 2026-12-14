@@ -70,7 +70,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
 | `plus` | Everything in `standard` plus `onion` (Tor) and `plugin` (WebAssembly outbound plugins) |
 | `plugin` | WebAssembly outbound protocol plugins via Wasmtime |
 | `perf` | Everything in `plus` plus `jemallocator` (`jemallocator` is automatically skipped on Windows MSVC) |
-| `naive` / `naive-static` / `naive-download` | Naive outbound (Cronet-based); **not** enabled by default |
+| `naive` / `naive-static` / `naive-download` | Most [official binaries](../config/outbounds/naive.md) include Naive with static Cronet. Cargo’s default features omit Naive. |
 | `telemetry` | OpenTelemetry / Jaeger tracing export |
 
 ## Minimal Configuration

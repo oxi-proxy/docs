@@ -18,7 +18,7 @@ Two built-in proxies — **`DIRECT`** and **`REJECT`** — are registered automa
 | `hysteria2` | QUIC, Brutal CC (`up`/`down`), port hopping, Salamander obfs, mTLS | Server-negotiated | Not in schema | Built-in | [Hysteria2](hysteria2.md) |
 | `shadowquic` | QUIC / over-stream, JLS, brutal/bbr/bbr3 | Always `true` | Not supported | `shadowquic` (`standard`) | [ShadowQUIC](shadowquic.md) |
 | `anytls` | TLS + UoT v2, mTLS | `false` | TCP + UDP | Built-in | [AnyTLS](anytls.md) |
-| `naive` | HTTP/2 or QUIC (Cronet) + UoT v2 | `false` | Rejected (`InvalidConfig`) | `naive` (**opt-in**) | [Naive](naive.md) |
+| `naive` | HTTP/2 or QUIC (Cronet) + UoT v2 | `false` | Rejected (`InvalidConfig`) | `naive` (included in most official binaries) | [Naive](naive.md) |
 | `socks5` | Plain TCP or TLS + UDP | `true` | TCP + UDP | Built-in | [SOCKS5](socks5.md) |
 | `wireguard` | Userspace BoringTun (IPv4/IPv6) | `false` | UDP tunnel via connector (hop 0 only) | `wireguard` (`standard`) | [WireGuard](wireguard.md) |
 | `ssh` | SSH tunnel (password, key, host-key, TOTP) | `false` | TCP | `ssh` (`standard`) | [SSH](ssh.md) |
@@ -39,7 +39,7 @@ Shared by `ss`, `socks5`, `anytls`, `trojan`, `vmess`, `vless`, `wireguard`, `tu
 | `name` | — | `string` | Yes | Unique proxy name. |
 | `server` | — | `string` | Yes | Server hostname or IP. |
 | `port` | — | `u16` | Yes | Server port (integer). |
-| `connect-via` | `dialer-proxy` | `string` | No | Upstream proxy or proxy group name used to dial this proxy (**for protocols that support `connect-via` in the table above**; protocols marked *Not supported*—such as `tuic`, which accepts the field in YAML but ignores it at runtime, as well as `shadowquic`, `ssh`, `hysteria2`, `tailscale`, and `tor`—dial directly). For supported protocols, resolved dynamically per connection across: (1) static proxies and groups, (2) sibling proxies in the same `proxy-provider`, and (3) `GLOBAL` (all provider proxies), following chained `dialer-proxy` hops with loop detection and returning an error instead of silently falling back to `DIRECT` if the target proxy is missing or broken. |
+| `connect-via` | `dialer-proxy` | `string` | No | Upstream proxy or proxy group name used to dial this proxy (**for protocols that support `connect-via` in the table above**; protocols marked *Not supported*—such as `tuic`, which accepts the field in YAML but ignores it at runtime, as well as `shadowquic`, `hysteria2`, `tailscale`, and `tor`—dial directly). For supported protocols, resolved dynamically per connection across: (1) static proxies and groups, (2) sibling proxies in the same `proxy-provider`, and (3) `GLOBAL` (all provider proxies), following chained `dialer-proxy` hops with loop detection and returning an error instead of silently falling back to `DIRECT` if the target proxy is missing or broken. |
 
 ## Built-in `direct` and `reject`
 

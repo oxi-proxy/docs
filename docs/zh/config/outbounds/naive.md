@@ -2,7 +2,9 @@
 
 基于 Wind + Chromium Cronet，支持 HTTP/2 与 QUIC 传输及可选 UDP over TCP（UoT v2）。
 
-- **编译特性**：`naive`（**默认与 `standard` 构建均未启用**）。在受支持平台上可直接拉取静态 Cronet 编译：
+v0.12.2 的多数[官方发布目标](https://github.com/oxi-proxy/clash-rs/blob/b47089bd0808f1ebc9fc716d3a7cae253751a598/.github/target.toml)通过 `naive-static,naive-download` 启用 Naive 并静态链接 Cronet。未启用的目标为 `armv7-unknown-linux-gnueabi`、`mips-unknown-linux-musl`、`i686-pc-windows-msvc`（含 `static-crt`）和 `x86_64-unknown-freebsd`。
+
+Cargo 的 `default` 和 `standard` 特性集均不包含 `naive`。在支持的平台上从源码构建时，可用以下命令下载并静态链接 Cronet。
 
 ```bash
 cargo build --locked --release -p clash-rs --features naive-static,naive-download

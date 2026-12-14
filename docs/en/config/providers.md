@@ -91,7 +91,10 @@ Supports **`http`**, **`file`**, and **`inline`** types; initialized asynchronou
 ### Behaviors & Formats
 
 - **`behavior`** (required):
-  - `domain` — compiled into a compact `DomainSet` supporting exact domains, `*.example.com` (single-level wildcard), `.example.com` (subdomains only), and `+.example.com` (domain and all subdomains). Normalizes uppercase and non-ASCII/IDNA labels to Punycode (supporting ASCII and full-width dots `.`, `。`, `．`, `｡`), logs a warning and skips the entire domain rule if any label is invalid, and searches all wildcard branches.
+  - `domain` — compiled into a compact `DomainSet` supporting exact domains, `*.example.com` (single-level wildcard), `.example.com` (subdomains only), and `+.example.com` (domain and all subdomains).
+      - **v0.12.2** searches all wildcard branches. When loading YAML or text rules, ClashRS splits names on `.`, `。`, `．`, or `｡`, uses IDNA to convert only non-ASCII labels to Punycode, lowercases the result, and removes one trailing dot. It does not validate the characters in ASCII labels.
+      - In v0.12.2, ClashRS warns and skips the entire rule if a label conversion fails or yields an empty string, or if the normalized name is empty or contains an empty label after the first (e.g. `example..com`).
+      - **v0.12.1** does not convert Unicode domains to Punycode. Write internationalized names in lowercase Punycode (e.g. `xn--bcher-kva.example` for `bücher.example`).
   - `ipcidr` — compiled into a `CidrTrie` of IPv4/IPv6 CIDRs.
   - `classical` — targetless routing rules (`TYPE,PAYLOAD[,OPTIONS]`, nested `RULE-SET` forbidden), with fast indexes for `DOMAIN`, `DOMAIN-SUFFIX`, `DOMAIN-KEYWORD`, `IP-CIDR` (without `no-resolve`), and **`IP-ASN`**.
 - **`format`** (optional, default `yaml`):

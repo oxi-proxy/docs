@@ -118,7 +118,7 @@ nameserver:
 ### `rules`（推荐） { #fallback-filter-rules }
 
 !!! note "版本要求"
-    `rules` 需要 v0.12.1 之后的版本。旧版本会忽略该字段，并使用 Mihomo 兼容字段的默认值。
+    `rules` 需要 v0.12.2 或更高版本。旧版本会忽略该字段，并使用 Mihomo 兼容字段的默认值。
 
 每条规则的格式为 `类型,内容,目标`，目标为 `nameserver` 或 `fallback`。按顺序匹配，命中第一条即生效；最后一条必须是 `MATCH`。
 

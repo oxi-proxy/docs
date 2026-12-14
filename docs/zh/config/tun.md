@@ -22,7 +22,7 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
 | `auto-route` | `true` | `true` |
 | `auto-detect-interface` | `true`（省略时） | `true` |
 | `dns-hijack` | 关闭 | `["any:53"]`（仅当 `dns.enable: true` 时）+ TUN 子网 DNS 主机地址 |
-| `dns-mode` | 无 | `""`（`Auto`：`auto-route && !macos` 时为 `hijack`，否则为 `disabled`） |
+| `dns-mode` | 无 | `""`（`Auto`：在非 macOS 平台上同时启用自动路由和 DNS 劫持时为 `hijack`，否则为 `disabled`） |
 
 ## `tun` 全部字段
 
@@ -40,7 +40,7 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
 | `gateway-v6` | — | IPv6 CIDR | 由 `dns.fake-ip-range6` 推导（非 Apple），或 `fdfe:dcba:9876::1/126`（Mihomo + `ipv6: true`），否则无 | TUN 接口 IPv6 地址与网段（配置即启用 TUN IPv6）。省略时的推导顺序：（1）当 `tun.enable`、`dns.enable`、`dns.ipv6`、`enhanced-mode: fake-ip` 与 `fake-ip-range6` 均设置时，推导为 `<fake-ip-range6 network + 1>/<prefix_len>`（Apple 平台除外）；（2）否则在共享配置模式且顶层 `ipv6: true` 时默认 `fdfe:dcba:9876::1/126`。若显式设置的 `gateway-v6` 位于 `fake-ip-range6` 的可分配租约范围内，会报 `InvalidConfig`。 |
 | `routes` | — | `list[CIDR]` | 无 | 原生模式下的自定义路由网段列表。当 `auto-route: true` 时，会先将 `routes` 合并进纳入网段，再扣除 `route-exclude-address`。 |
 | `route-all` | — | `bool` | `false` | 原生模式下的全流量接管开关（仅在 `auto-route: false` 时生效）。 |
-| `auto-route` | — | `bool` | **`true`**（原生与 Mihomo 模式均默认） | 自动安装系统路由；若需仅使用原生 `route-all` / `routes`，请显式设置 `auto-route: false`。注意显式设置 `auto-route: false` 仍会触发共享配置默认值——当 `dns.enable: true` 且省略 `dns-hijack` 时，ClashRS 会默认启用 `any:53` 劫持（若需原生路由且不劫持 DNS，请同时显式设置 `dns-hijack: false`）。 |
+| `auto-route` | — | `bool` | **`true`**（原生与 Mihomo 模式均默认） | 自动安装系统路由；若需仅使用原生 `route-all` / `routes`，请显式设置 `auto-route: false`。此时仍会触发共享配置默认值。当 `dns.enable: true` 且省略 `dns-hijack` 时，默认劫持 `any:53`。要关闭劫持，请设置 `dns-hijack: false`。若已显式指定 `dns-mode: native` 或 `hijack`，还需改为 `dns-mode: disabled`，否则启用 TUN 时会报 `InvalidConfig`。 |
 | `route-address` | — | `list[CIDR]` | `[]` | 纳入 TUN 的目标网段（需 `auto-route: true`）；若为空且设置了 `route-exclude-address`，默认从 `0.0.0.0/0`（及 IPv6 `::/0`）开始拆分。 |
 | `route-exclude-address` | — | `list[CIDR]` | `[]` | 从接管网段中排除的 CIDR 列表（需 `auto-route: true`），内部自动做子网拆分。 |
 | `mtu` | — | `u16` | Windows `65535`，其他平台 `1500` | TUN 接口 MTU。 |
@@ -81,7 +81,7 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
 
     - 命名设备名**必须以 `utun` 开头**（如 `utun1989`）。
     - 全路由模式安装 `/1` 路由并通过 `-ifscope <default_iface>` 绕过物理网卡防止回环，同时监听默认路由与网络变化以重选出站网卡、重建 TUN 协议栈并重连 DNS 上游。
-    - `dns-mode: auto` 在 macOS 上解析为 `disabled`（不会自动改写系统 DNS）。
+    - `dns-mode: ""`（自动模式）在 macOS 上解析为 `disabled`（不会自动改写系统 DNS）。
     - Apple 平台不会根据 `dns.fake-ip-range6` 自动推导 `gateway-v6`。
 
 === "FreeBSD"

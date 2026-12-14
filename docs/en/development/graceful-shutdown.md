@@ -37,8 +37,9 @@ shutdown_token  (cancelled by clash-bin signal handler, clash_lib::shutdown(), o
 
 components_token  (separate root created per RuntimeComponents generation by create_components)
 ├── inbound_manager_token
-├── dns_listener_token
-└── tun_runner_token
+└── dns_listener_token
+
+tun_runner_token  (separate root for TUN forwarding, stopped explicitly by start via tun_runner.stop())
 ```
 
 !!! tip "Use `drop_guard()` on Early-Exit Ownership Paths"

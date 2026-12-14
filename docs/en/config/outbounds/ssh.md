@@ -2,7 +2,7 @@
 
 - **Feature**: `ssh` (enabled in `standard` / default builds).
 - **UDP**: Not supported (`false`).
-- **`connect-via`**: TCP supported.
+- Use **`connect-via`** to open the TCP connection to the SSH server through an upstream proxy.
 
 ## Fields
 

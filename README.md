@@ -3,7 +3,7 @@
 [![Deploy](https://github.com/oxi-proxy/docs/actions/workflows/deploy.yml/badge.svg)](https://github.com/oxi-proxy/docs/actions/workflows/deploy.yml)
 [![License: CC0-1.0](https://img.shields.io/badge/License-CC0%201.0-lightgrey.svg)](LICENSE)
 
-本仓库托管 [ClashRS](https://github.com/oxi-proxy/clash-rs) 的英文与简体中文双语用户手册，基于 [Zensical](https://zensical.org/) 构建，文档内容以 **ClashRS v0.12.x** 源码为基线持续维护。
+本仓库托管 [ClashRS](https://github.com/oxi-proxy/clash-rs) 的英文与简体中文双语用户手册，基于 [Zensical](https://zensical.org/) 构建，当前文档适用于 **ClashRS v0.12.2**。
 
 - 在线阅读：[语言选择入口](https://docs.oxi-proxy.dev/clash/) · [English](https://docs.oxi-proxy.dev/clash/en/) · [简体中文](https://docs.oxi-proxy.dev/clash/zh/)
 - 覆盖内容：快速开始（安装、CLI / 环境变量、图形客户端与面板）、基础配置、通用类型与传输层、DNS、TUN、多协议入站与出站（含 WebAssembly 出站插件）、代理组、路由规则、Providers、完整配置示例、Mihomo 兼容与安全路径、REST API、MCP 与 AI 助手，以及开发者指南（取消安全性、优雅关闭、结构化并发、错误处理）。

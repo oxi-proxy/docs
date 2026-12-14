@@ -18,7 +18,7 @@
 | `hysteria2` | QUIC、Brutal 拥塞控制（`up`/`down`）、端口跳跃、Salamander 混淆、mTLS | 服务端协商 | 无此字段 | 内置 | [Hysteria2](hysteria2.md) |
 | `shadowquic` | QUIC / over-stream、JLS、brutal/bbr/bbr3 | 恒为 `true` | 不支持 | `shadowquic`（`standard`） | [ShadowQUIC](shadowquic.md) |
 | `anytls` | TLS + UoT v2、mTLS | `false` | TCP + UDP | 内置 | [AnyTLS](anytls.md) |
-| `naive` | HTTP/2 或 QUIC（Cronet）+ UoT v2 | `false` | 显式拒绝报错 | `naive`（**默认未启用**） | [Naive](naive.md) |
+| `naive` | HTTP/2 或 QUIC（Cronet）+ UoT v2 | `false` | 显式拒绝报错 | `naive`（多数官方预编译包已启用） | [Naive](naive.md) |
 | `socks5` | 明文 TCP 或 TLS + UDP | `true` | TCP + UDP | 内置 | [SOCKS5](socks5.md) |
 | `wireguard` | 用户态 BoringTun（IPv4/IPv6） | `false` | UDP 隧道经前置连接器（仅可作首跳） | `wireguard`（`standard`） | [WireGuard](wireguard.md) |
 | `ssh` | SSH 隧道（密码、私钥、host-key、TOTP） | `false` | TCP | `ssh`（`standard`） | [SSH](ssh.md) |
@@ -39,7 +39,7 @@
 | `name` | — | `string` | 是 | 全局唯一代理名称。 |
 | `server` | — | `string` | 是 | 服务器域名或 IP。 |
 | `port` | — | `u16` | 是 | 服务器端口（整数）。 |
-| `connect-via` | `dialer-proxy` | `string` | 否 | 前置代理或代理组名（**仅适用于上表中支持 `connect-via` 的协议**；标注“不支持”的协议——例如 `tuic` 虽在配置中解析该字段但运行时忽略，以及 `shadowquic`、`ssh`、`hysteria2`、`tailscale`、`tor`——仍直接连接服务器）。对支持的协议，按连接动态解析，查找顺序为：(1) 静态节点与代理组、(2) 同一 `proxy-provider` 内的兄弟节点、(3) `GLOBAL`（全部 Provider 节点）；支持链式 `dialer-proxy` 跳转与环路检测，当目标代理缺失或不可用时直接拒绝报错，绝不静默回退至 `DIRECT`。 |
+| `connect-via` | `dialer-proxy` | `string` | 否 | 前置代理或代理组名（**仅适用于上表中支持 `connect-via` 的协议**；标注“不支持”的协议——例如 `tuic` 虽在配置中解析该字段但运行时忽略，以及 `shadowquic`、`hysteria2`、`tailscale`、`tor`——仍直接连接服务器）。对支持的协议，按连接动态解析，查找顺序为：(1) 静态节点与代理组、(2) 同一 `proxy-provider` 内的兄弟节点、(3) `GLOBAL`（全部 Provider 节点）；支持链式 `dialer-proxy` 跳转与环路检测，当目标代理缺失或不可用时直接拒绝报错，绝不静默回退至 `DIRECT`。 |
 
 ## 内置 `direct` 与 `reject`
 

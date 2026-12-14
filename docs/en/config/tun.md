@@ -22,7 +22,7 @@ Defaults compare as follows:
 | `auto-route` | `true` | `true` |
 | `auto-detect-interface` | `true` (when omitted) | `true` |
 | `dns-hijack` | Disabled | `["any:53"]` (only when `dns.enable: true`) + TUN subnet DNS hosts |
-| `dns-mode` | `None` | `""` (`Auto`: `hijack` when `auto-route && !macos`, else `disabled`) |
+| `dns-mode` | `None` | `""` (`Auto`: `hijack` when automatic routing and DNS interception are both enabled outside macOS, else `disabled`) |
 
 ## All `tun` Fields
 
@@ -40,7 +40,7 @@ Defaults compare as follows:
 | `gateway-v6` | — | IPv6 CIDR | Derived from `dns.fake-ip-range6` (non-Apple), or `fdfe:dcba:9876::1/126` (Mihomo mode + `ipv6: true`), else `None` | TUN IPv6 address and subnet (setting this enables TUN IPv6). When omitted: (1) derives `<fake-ip-range6 network + 1>/<prefix_len>` when `tun.enable`, `dns.enable`, `dns.ipv6`, `enhanced-mode: fake-ip`, and `fake-ip-range6` are set (except Apple platforms); (2) else in shared-profile mode with top-level `ipv6: true`, defaults to `fdfe:dcba:9876::1/126`. An explicit `gateway-v6` inside `fake-ip-range6`'s leasable range fails with `InvalidConfig`. |
 | `routes` | — | `list[CIDR]` | `None` | Custom routes installed in native mode. When `auto-route: true`, `routes` are merged into the included prefixes before subtracting `route-exclude-address`. |
 | `route-all` | — | `bool` | `false` | Route all traffic through TUN in native mode (used only when `auto-route: false`). |
-| `auto-route` | — | `bool` | **`true`** (in both native and Mihomo modes) | Automatic route installation. Explicitly set `auto-route: false` to rely on native `route-all` / `routes` alone. Note that setting `auto-route: false` still triggers shared-profile defaults—when `dns.enable: true` and `dns-hijack` is omitted, ClashRS enables `any:53` interception (set `dns-hijack: false` explicitly if you want native routing without DNS interception). |
+| `auto-route` | — | `bool` | **`true`** (in both native and Mihomo modes) | Automatic route installation. Explicitly set `auto-route: false` to rely on native `route-all` / `routes` alone. This still triggers shared-profile defaults. With `dns.enable: true`, omitting `dns-hijack` enables `any:53` interception. To opt out, set `dns-hijack: false`. If `dns-mode` is explicitly set to `native` or `hijack`, also change it to `dns-mode: disabled` to avoid `InvalidConfig` when TUN is enabled. |
 | `route-address` | — | `list[CIDR]` | `[]` | Subnets routed into TUN (requires `auto-route: true`). Defaults to `0.0.0.0/0` (and `::/0` with IPv6) when empty and `route-exclude-address` is set. |
 | `route-exclude-address` | — | `list[CIDR]` | `[]` | Subnets carved out from `route-address` / full routes (requires `auto-route: true`). |
 | `mtu` | — | `u16` | `65535` (Windows), `1500` (other platforms) | TUN interface MTU. |
@@ -81,7 +81,7 @@ Defaults compare as follows:
 
     - Named devices **must start with `utun`** (e.g. `utun1989`).
     - Full routing installs `/1` routes plus `-ifscope <default_iface>` bypass routes to prevent loops, and watches default-route/network changes to reselect the outbound interface, rebuild the TUN stack, and reconnect DNS upstreams.
-    - `dns-mode: auto` resolves to `disabled` on macOS (system DNS is not automatically rewritten).
+    - `dns-mode: ""` (Auto) resolves to `disabled` on macOS (system DNS is not automatically rewritten).
     - `gateway-v6` is not automatically derived from `dns.fake-ip-range6` on Apple platforms.
 
 === "FreeBSD"

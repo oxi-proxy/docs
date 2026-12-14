@@ -2,7 +2,9 @@
 
 Powered by Wind + Chromium Cronet, supporting HTTP/2 and QUIC transports with optional UDP over TCP (UoT v2).
 
-- **Feature**: `naive` (**not** enabled in `default` or `standard` builds). To compile with a prebuilt static Cronet binary on supported platforms:
+Most [official v0.12.2 release targets](https://github.com/oxi-proxy/clash-rs/blob/b47089bd0808f1ebc9fc716d3a7cae253751a598/.github/target.toml) include Naive and statically link Cronet via `naive-static,naive-download`. The exceptions are `armv7-unknown-linux-gnueabi`, `mips-unknown-linux-musl`, `i686-pc-windows-msvc` (including `static-crt`), and `x86_64-unknown-freebsd`.
+
+Cargo’s `default` and `standard` feature sets omit `naive`. On supported targets, the following command downloads and statically links Cronet.
 
 ```bash
 cargo build --locked --release -p clash-rs --features naive-static,naive-download
