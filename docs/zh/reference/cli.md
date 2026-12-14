@@ -1,6 +1,6 @@
-# 命令行与环境变量
+# 命令行、环境变量与构建特性
 
-本页列出 `clash-rs` 可执行文件支持的全部命令行参数与运行时环境变量。
+本页列出 `clash-rs` 可执行文件支持的全部命令行参数、运行时环境变量与 Cargo 构建特性。
 
 ## 命令行参数
 
@@ -53,6 +53,18 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | `CLASH_RS_BACKOFF_ROUNDS` | 正整数 | `12` | 自动健康检查对连续失败 3 次及以上死节点的退避轮数（每 `N` 轮重试一次）。 |
 | `CLASH_RS_HEALTHCHECK_CONCURRENCY` | 正整数 | `8` | 代理健康检查最大并发数。 |
 | `SSLKEYLOGFILE` | 文件路径 | 未设置 | 设置后启用 `rustls::KeyLogFile` 导出 TLS 密钥日志，便于 Wireshark 抓包调试。 |
+
+## Cargo 特性组合（Features） { #cargo-features }
+
+| 特性名 | 包含能力 |
+| --- | --- |
+| `default`（`clash-bin`） | `standard`、`dashboard`（`aws-lc-rs` 已无条件作为唯一加密后端） |
+| `standard` | `shadowsocks`、`tuic`、`ssh`、`shadowquic`、`wireguard`、`tailscale`、`zero_copy`、`tproxy`、`tun`、`redir`、`mcp` |
+| `plus` | `standard` 全部能力 + `onion`（Tor）+ `plugin`（WebAssembly 出站插件） |
+| `plugin` | 基于 Wasmtime 的 WebAssembly 出站协议插件 |
+| `perf` | `plus` 全部能力 + `jemallocator`（Windows MSVC 上自动跳过 `jemallocator`） |
+| `naive` / `naive-static` / `naive-download` | 多数[官方预编译包](../config/outbounds/naive.md)已内置 Naive 并静态链接 Cronet。Cargo 默认特性不包含 Naive。 |
+| `telemetry` | OpenTelemetry / Jaeger 链路追踪导出 |
 
 ## Linux systemd 服务配置示例
 

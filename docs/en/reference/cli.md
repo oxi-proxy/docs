@@ -1,6 +1,6 @@
-# CLI & Environment Variables
+# CLI, Environment & Build Features
 
-This page documents every command-line flag and runtime environment variable recognized by `clash-rs`.
+This page documents every command-line flag, runtime environment variable, and Cargo build feature recognized by `clash-rs`.
 
 ## Command-Line Options
 
@@ -53,6 +53,18 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | `CLASH_RS_BACKOFF_ROUNDS` | Positive integer | `12` | Health-check backoff interval (in rounds) for proxies that fail 3+ consecutive checks. |
 | `CLASH_RS_HEALTHCHECK_CONCURRENCY` | Positive integer | `8` | Maximum concurrent proxy health checks. |
 | `SSLKEYLOGFILE` | File path | Unset | When present, enables `rustls::KeyLogFile` TLS key logging for packet inspection tools such as Wireshark. |
+
+## Cargo Feature Bundles { #cargo-features }
+
+| Feature | Included Capabilities |
+| --- | --- |
+| `default` (`clash-bin`) | `standard`, `dashboard` (`aws-lc-rs` is unconditionally the sole crypto backend) |
+| `standard` | `shadowsocks`, `tuic`, `ssh`, `shadowquic`, `wireguard`, `tailscale`, `zero_copy`, `tproxy`, `tun`, `redir`, `mcp` |
+| `plus` | Everything in `standard` plus `onion` (Tor) and `plugin` (WebAssembly outbound plugins) |
+| `plugin` | WebAssembly outbound protocol plugins via Wasmtime |
+| `perf` | Everything in `plus` plus `jemallocator` (`jemallocator` is automatically skipped on Windows MSVC) |
+| `naive` / `naive-static` / `naive-download` | Most [official binaries](../config/outbounds/naive.md) include Naive with static Cronet. Cargo’s default features omit Naive. |
+| `telemetry` | OpenTelemetry / Jaeger tracing export |
 
 ## Running as a systemd Service (Linux)
 

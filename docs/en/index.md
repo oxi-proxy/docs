@@ -34,9 +34,10 @@ hide:
 
 ## Quick Navigation
 
-- **New to ClashRS?** Start with [Quick Start](quick-start/index.md), [CLI & Environment](quick-start/cli.md), or [GUI & Clients](quick-start/gui.md).
+- **New to ClashRS?** Start with [Quick Start](quick-start/index.md) or [GUI & Clients](quick-start/gui.md).
 - **Writing a config file?** Read [General Configuration](config/index.md), [DNS](config/dns.md), [TUN](config/tun.md), [Inbounds](config/inbounds/index.md), [Outbounds](config/outbounds/index.md), [Proxy Groups](config/proxy-groups.md), [Routing Rules](config/rules.md), and [Full Example](config/full.md).
-- **Migrating from Mihomo, integrating a dashboard, or connecting AI agents?** See [Mihomo Compatibility & Safe Paths](guides/compatibility.md), [REST API & Controller](guides/api.md), and [MCP & AI Assistant](guides/mcp.md).
+- **Looking up CLI flags, build features, or API endpoints?** Check [Reference](reference/index.md), covering [CLI, Environment & Build Features](reference/cli.md) and [REST API & Controller](reference/api.md).
+- **Migrating from Mihomo or connecting AI agents?** See [Mihomo Compatibility & Safe Paths](guides/compatibility.md) and [MCP & AI Assistant](guides/mcp.md).
 - **Contributing to ClashRS?** Read the [Developer Guide](development/index.md) covering [Cancellation Safety](development/cancellation-safety.md), [Graceful Shutdown](development/graceful-shutdown.md), [Structured Concurrency](development/structured-concurrency.md), and [Error Handling](development/error-handling.md).
 
 ## Links

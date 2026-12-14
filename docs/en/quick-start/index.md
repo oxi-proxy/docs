@@ -61,17 +61,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
     cargo build --locked --release -p clash-rs --features naive-static,naive-download
     ```
 
-### Cargo Feature Bundles
-
-| Feature | Included Capabilities |
-| --- | --- |
-| `default` (`clash-bin`) | `standard`, `dashboard` (`aws-lc-rs` is unconditionally the sole crypto backend) |
-| `standard` | `shadowsocks`, `tuic`, `ssh`, `shadowquic`, `wireguard`, `tailscale`, `zero_copy`, `tproxy`, `tun`, `redir`, `mcp` |
-| `plus` | Everything in `standard` plus `onion` (Tor) and `plugin` (WebAssembly outbound plugins) |
-| `plugin` | WebAssembly outbound protocol plugins via Wasmtime |
-| `perf` | Everything in `plus` plus `jemallocator` (`jemallocator` is automatically skipped on Windows MSVC) |
-| `naive` / `naive-static` / `naive-download` | Most [official binaries](../config/outbounds/naive.md) include Naive with static Cronet. Cargo’s default features omit Naive. |
-| `telemetry` | OpenTelemetry / Jaeger tracing export |
+    See [Cargo Feature Bundles](../reference/cli.md#cargo-features) for the full feature matrix.
 
 ## Minimal Configuration
 
@@ -140,6 +130,6 @@ rules:
 
 ## Next Steps
 
-- Learn all flags and environment variables in [CLI & Environment](cli.md).
+- Learn all flags, environment variables, and build features in [CLI, Environment & Build Features](../reference/cli.md).
 - Pair ClashRS with a desktop or mobile client in [GUI & Clients](gui.md).
 - Explore full configuration options in [Configuration Overview](../config/index.md).

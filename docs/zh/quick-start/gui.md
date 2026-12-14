@@ -70,4 +70,4 @@ external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-
 - 若目录缺失/为空且未下载成功，在启用 `dashboard` 特性时会自动回退到内置面板。
 
 !!! warning "对外暴露控制端口的安全要求"
-    当 `external-controller` 监听非本机回环地址（如 `0.0.0.0:9090`）时，ClashRS 强制要求同时配置非空 `secret` 和 CORS 允许来源（`external-controller-cors` 或 `cors-allow-origins`），否则控制接口会拒绝启动。详见 [REST API 与外部控制](../guides/api.md)。
+    当 `external-controller` 监听非本机回环地址（如 `0.0.0.0:9090`）时，ClashRS 强制要求同时配置非空 `secret` 和 CORS 允许来源（`external-controller-cors` 或 `cors-allow-origins`），否则控制接口会拒绝启动。详见 [REST API 与外部控制](../reference/api.md)。

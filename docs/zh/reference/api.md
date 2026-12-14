@@ -8,7 +8,7 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 
 - 以冒号开头的地址（如 `:9090`）会自动补全为 `127.0.0.1:9090`。
 - **非回环地址强制安全检查**：监听任何非本机回环地址（如 `0.0.0.0:9090`）时，**必须同时设置**非空 `secret` 和 CORS 允许来源（`external-controller-cors` 或 `cors-allow-origins`），否则控制接口会拒绝启动。
-- **鉴权**：配置非空 `secret` 后，HTTP 请求需携带 `Authorization: Bearer <secret>`，WebSocket 握手亦支持 `?token=<secret>`。密钥采用恒定时间比较（`aws_lc_rs`），且 debug/trace 日志会自动剥离 `?token=` 查询参数。`/ui`、`/ui/*` 以及带 `Origin` 头的 `OPTIONS` 预检请求免鉴权。启用 MCP 时，`/mcp` 还接受本机 AI 智能体的 OAuth 访问令牌；OAuth 端点不校验 secret，但只响应回环地址，详见 [MCP 与 AI 助手](mcp.md)。
+- **鉴权**：配置非空 `secret` 后，HTTP 请求需携带 `Authorization: Bearer <secret>`，WebSocket 握手亦支持 `?token=<secret>`。密钥采用恒定时间比较（`aws_lc_rs`），且 debug/trace 日志会自动剥离 `?token=` 查询参数。`/ui`、`/ui/*` 以及带 `Origin` 头的 `OPTIONS` 预检请求免鉴权。启用 MCP 时，`/mcp` 还接受本机 AI 智能体的 OAuth 访问令牌；OAuth 端点不校验 secret，但只响应回环地址，详见 [MCP 与 AI 助手](../guides/mcp.md)。
 - **CORS**：允许方法为 `GET`、`POST`、`PUT`、`PATCH` 与 `DELETE`，允许请求头 `Authorization` 与 `Content-Type`，默认开启 `allow-private-network: true`。
 - **跨站 `Origin` 与 DNS 重绑定（`Host`）防护**：
   - 对 TCP 监听上的所有 HTTP 与 WebSocket 请求生效（不带 `Origin` 头的非浏览器客户端不受 `Origin` 校验影响）。
@@ -24,7 +24,7 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 
 ### MCP（`mcp.enable`）
 
-默认（`mcp.enable: true`）情况下，控制器还会提供 MCP 端点 `/mcp`、AI 智能体登录用的 OAuth 端点，以及管理已授权智能体的 `/mcp/clients`。这些路由有单独的 CORS 规则，额外允许 `MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name` 请求头。详见 [MCP 与 AI 助手](mcp.md)。
+默认（`mcp.enable: true`）情况下，控制器还会提供 MCP 端点 `/mcp`、AI 智能体登录用的 OAuth 端点，以及管理已授权智能体的 `/mcp/clients`。这些路由有单独的 CORS 规则，额外允许 `MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name` 请求头。详见 [MCP 与 AI 助手](../guides/mcp.md)。
 
 ### WebSocket 路径自动重写
 

@@ -34,9 +34,10 @@ hide:
 
 ## 文档导览
 
-- **初次上手？** 请阅读 [快速开始](quick-start/index.md)、[命令行与环境变量](quick-start/cli.md) 或 [图形客户端与面板](quick-start/gui.md)。
+- **初次上手？** 请阅读 [快速开始](quick-start/index.md) 或 [图形客户端与面板](quick-start/gui.md)。
 - **编写配置文件？** 请查阅 [基础配置](config/index.md)、[DNS 解析与服务](config/dns.md)、[TUN 虚拟网卡](config/tun.md)、[入站代理](config/inbounds/index.md)、[出站代理](config/outbounds/index.md)、[代理组](config/proxy-groups.md)、[路由规则](config/rules.md) 与 [完整配置示例](config/full.md)。
-- **从 Mihomo 迁移、对接控制面板或接入 AI 智能体？** 请参阅 [Mihomo 兼容与安全路径](guides/compatibility.md)、[REST API 与外部控制](guides/api.md) 与 [MCP 与 AI 助手](guides/mcp.md)。
+- **查询命令行参数、构建特性或控制接口？** 请查阅 [参考](reference/index.md)，涵盖 [命令行、环境变量与构建特性](reference/cli.md) 与 [REST API 与外部控制](reference/api.md)。
+- **从 Mihomo 迁移或接入 AI 智能体？** 请参阅 [Mihomo 兼容与安全路径](guides/compatibility.md) 与 [MCP 与 AI 助手](guides/mcp.md)。
 - **参与 ClashRS 开发？** 请阅读 [开发指南](development/index.md)，涵盖 [取消安全性](development/cancellation-safety.md)、[优雅关闭](development/graceful-shutdown.md)、[结构化并发](development/structured-concurrency.md) 与 [错误处理](development/error-handling.md)。
 
 ## 相关链接

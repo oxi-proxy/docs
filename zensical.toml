@@ -10,7 +10,6 @@ nav = [
   { "Overview" = "index.md" },
   { "Quick start" = [
     "quick-start/index.md",
-    { "CLI & environment" = "quick-start/cli.md" },
     { "GUI & clients" = "quick-start/gui.md" },
   ] },
   { "Configuration" = [
@@ -55,9 +54,13 @@ nav = [
     { "Providers" = "config/providers.md" },
     { "Full example" = "config/full.md" },
   ] },
+  { "Reference" = [
+    "reference/index.md",
+    { "CLI, environment & build features" = "reference/cli.md" },
+    { "REST API & controller" = "reference/api.md" },
+  ] },
   { "Guides" = [
     { "Mihomo compatibility & safe paths" = "guides/compatibility.md" },
-    { "REST API & controller" = "guides/api.md" },
     { "MCP & AI assistant" = "guides/mcp.md" },
   ] },
   { "Development" = [

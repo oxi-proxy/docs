@@ -70,4 +70,4 @@ external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-
 - If `external-ui` is missing or empty and no download succeeds, ClashRS falls back to the embedded dashboard (when compiled with `dashboard`).
 
 !!! warning "Exposing the Controller Beyond Localhost"
-    If `external-controller` binds to a non-loopback address (for example `0.0.0.0:9090`), ClashRS requires **both** a non-empty `secret` and explicit CORS origins (`external-controller-cors` or `cors-allow-origins`); otherwise the API server refuses to start. See [REST API & Controller](../guides/api.md).
+    If `external-controller` binds to a non-loopback address (for example `0.0.0.0:9090`), ClashRS requires **both** a non-empty `secret` and explicit CORS origins (`external-controller-cors` or `cors-allow-origins`); otherwise the API server refuses to start. See [REST API & Controller](../reference/api.md).

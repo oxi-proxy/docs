@@ -61,17 +61,7 @@
     cargo build --locked --release -p clash-rs --features naive-static,naive-download
     ```
 
-### Cargo 特性组合（Features）
-
-| 特性名 | 包含能力 |
-| --- | --- |
-| `default`（`clash-bin`） | `standard`、`dashboard`（`aws-lc-rs` 已无条件作为唯一加密后端） |
-| `standard` | `shadowsocks`、`tuic`、`ssh`、`shadowquic`、`wireguard`、`tailscale`、`zero_copy`、`tproxy`、`tun`、`redir`、`mcp` |
-| `plus` | `standard` 全部能力 + `onion`（Tor）+ `plugin`（WebAssembly 出站插件） |
-| `plugin` | 基于 Wasmtime 的 WebAssembly 出站协议插件 |
-| `perf` | `plus` 全部能力 + `jemallocator`（Windows MSVC 上自动跳过 `jemallocator`） |
-| `naive` / `naive-static` / `naive-download` | 多数[官方预编译包](../config/outbounds/naive.md)已内置 Naive 并静态链接 Cronet。Cargo 默认特性不包含 Naive。 |
-| `telemetry` | OpenTelemetry / Jaeger 链路追踪导出 |
+    完整特性组合与能力对照请参阅 [Cargo 特性组合（Features）](../reference/cli.md#cargo-features)。
 
 ## 编写最小配置
 
@@ -140,6 +130,6 @@ rules:
 
 ## 下一步
 
-- 查看所有命令行参数与环境变量：[命令行与环境变量](cli.md)
+- 查看所有命令行参数、环境变量与构建特性：[命令行、环境变量与构建特性](../reference/cli.md)
 - 配合桌面或移动端客户端使用：[图形客户端与面板](gui.md)
 - 深入学习各项配置参数：[配置参考](../config/index.md)
