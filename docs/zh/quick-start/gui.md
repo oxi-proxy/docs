@@ -1,6 +1,6 @@
 # 图形客户端与 Web 面板
 
-ClashRS 既可以配合桌面图形客户端与基于 `clash-ffi` 的移动应用使用，也可以通过内置或外置 Web 面板在浏览器中进行可视化管理。
+ClashRS 既可以配合桌面图形客户端与基于 [`clash-ffi`](../development/ffi-integration.md) 的移动应用使用，也可以通过内置或外置 Web 面板在浏览器中进行可视化管理。
 
 ## 桌面端客户端
 

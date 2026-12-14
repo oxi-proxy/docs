@@ -79,10 +79,10 @@ ClashRS 既包含**可复用的库 crate**（`clash-lib`、`clash-dns`、`clash-
 2. **先构建再切换**：在旧 `old_components` 仍正常服务时构建 `new_components`；
 3. **激活失败即回滚**：若新 TUN 启动或运行参数应用失败，立即停止部分启动的 `new_components`、恢复旧 TUN 状态、保持 `shared_components` 仍指向 `old_components`，并通过 `oneshot` 通道将错误返回给 HTTP 请求方。
 
-### 6. REST API 与 FFI 边界规范
+### 6. REST API 与 FFI 边界规范 { #boundary-rules }
 
 - **REST API**：通常返回结构化 JSON（`{"message": "..."}`）与准确状态码（例如配置无效返回 `400 Bad Request`，嵌入式宿主中调用 `POST /restart` 或 `POST /upgrade` 返回 `404 Not Found`，升级已在进行中时再次调用 `POST /upgrade` 返回 `409 Conflict`，内部异常返回 `500 Internal Server Error`；注意升级持锁时 `POST /restart` 当前返回纯文本 `409 Conflict` `"an upgrade is in progress"` 而非 JSON），避免泄露敏感配置或原始堆栈。
-- **FFI（`clash-ffi`）**：解引用外部指针前先判空，将 `Result` 转为明确的 C 字符串或整型状态码，确保任何路径都不在 `extern "C"` 函数内部发生 panic（跨越 FFI 栈展开属于未定义行为）。
+- **FFI（`clash-ffi`）**：解引用外部指针前先判空，将 `Result` 转为明确的 C 字符串或整型状态码，确保任何路径都不在 `extern "C"` 函数内部发生 panic（跨越 FFI 栈展开属于未定义行为；详见 [FFI 与移动端集成](ffi-integration.md)）。
 
 ## 代码审查清单
 

@@ -4,7 +4,7 @@ Graceful shutdown in ClashRS is not only about exiting cleanly on `Ctrl+C` or `S
 
 - **Hot configuration reloads** (`PUT /configs` via the REST API), where old listeners, TUN devices, DNS servers, and (when controller settings change) the API server must stop and release their ports/routes before replacements bind.
 - **Provider updates**, where dynamically loaded inbound listeners and file watchers are stopped when removed or replaced.
-- **Embedded & FFI lifecycles** (`start_scaffold_instance` and `clash_shutdown` in `clash-ffi`), where multiple test instances or mobile VPN extensions must tear down cleanly without terminating the host process.
+- **Embedded & FFI lifecycles** (`start_scaffold_instance` and `clash_shutdown` in [`clash-ffi`](ffi-integration.md)), where multiple test instances or mobile VPN extensions must tear down cleanly without terminating the host process.
 
 ClashRS standardizes cooperative cancellation around [`tokio_util::sync::CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html).
 

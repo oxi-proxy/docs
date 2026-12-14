@@ -79,10 +79,10 @@ Configuration reloads (`PUT /configs`) must never leave the core half-configured
 2. **Build before swapping**: construct `new_components` while `old_components` continues serving traffic.
 3. **Roll back on activation failure**: if starting the new TUN device or applying runtime settings fails, stop the partially started `new_components`, restore the previous TUN state, keep `shared_components` pointing to `old_components`, and return the error over the `oneshot` channel to the HTTP handler.
 
-### 6. Boundary Rules: REST API and FFI
+### 6. Boundary Rules: REST API and FFI { #boundary-rules }
 
 - **REST API**: Return structured JSON (`{"message": "..."}`) with accurate status codes (for example, `400 Bad Request` for invalid config payloads, `404 Not Found` when `POST /restart` or `POST /upgrade` is called in an embedded host, `409 Conflict` for `POST /upgrade` while an upgrade is already in progress, `500 Internal Server Error` for internal failures). Note that `POST /restart` currently returns a plain-text `409 Conflict` (`"an upgrade is in progress"`) when an upgrade holds the executable lock. Never expose sensitive secrets or raw panics in response bodies.
-- **FFI (`clash-ffi`)**: Check incoming pointers for null before dereferencing, convert `Result` errors into explicit C strings or integer status codes, and avoid panicking anywhere inside `extern "C"` functions (unwinding across FFI is undefined behavior).
+- **FFI (`clash-ffi`)**: Check incoming pointers for null before dereferencing, convert `Result` errors into explicit C strings or integer status codes, and avoid panicking anywhere inside `extern "C"` functions (unwinding across FFI is undefined behavior; see [FFI & Mobile Integration](ffi-integration.md)).
 
 ## Review Checklist
 

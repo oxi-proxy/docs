@@ -93,6 +93,7 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
     - **仅支持 `fd://<N>`**（传入命名设备会直接报错）。
     - 路由由宿主 VPN 服务（`VpnService`、`NEPacketTunnelProvider` 或 OpenHarmony `VpnConnection.protectProcessNet()`）负责管理。
     - **iOS、tvOS 与 OpenHarmony（`ohos`）**不会自动探测出站网卡或监听网络变化，由宿主 VPN 服务 / OpenHarmony `VpnConnection.protectProcessNet()` 负责防环。
+    - 如需通过 C ABI 嵌入 ClashRS 并从移动端 VPN 扩展传入 `fd://<N>`，请参阅 [FFI 与移动端集成](../development/ffi-integration.md)。
 
 ## 配置示例
 

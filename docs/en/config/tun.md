@@ -93,6 +93,7 @@ Defaults compare as follows:
     - **Only `fd://<N>` is supported** (passing a named device fails).
     - Routes are managed by the host VPN service (`VpnService`, `NEPacketTunnelProvider`, or OpenHarmony `VpnConnection.protectProcessNet()`).
     - **iOS, tvOS, and OpenHarmony (`ohos`)** never auto-detect outbound interfaces or watch network changes — the host VPN service / OpenHarmony `VpnConnection.protectProcessNet()` handles loop avoidance.
+    - For embedding ClashRS via C ABI and passing `fd://<N>` from mobile VPN extensions, see [FFI & Mobile Integration](../development/ffi-integration.md).
 
 ## Examples
 

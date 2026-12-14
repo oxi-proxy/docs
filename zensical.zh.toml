@@ -69,10 +69,16 @@ nav = [
   ] },
   { "开发指南" = [
     "development/index.md",
-    { "取消安全性" = "development/cancellation-safety.md" },
-    { "优雅关闭" = "development/graceful-shutdown.md" },
-    { "结构化并发" = "development/structured-concurrency.md" },
-    { "错误处理" = "development/error-handling.md" },
+    { "扩展与集成" = [
+      { "WebAssembly 插件开发" = "development/wasm-plugins.md" },
+      { "FFI 与移动端集成" = "development/ffi-integration.md" },
+    ] },
+    { "内核贡献" = [
+      { "取消安全性" = "development/cancellation-safety.md" },
+      { "优雅关闭" = "development/graceful-shutdown.md" },
+      { "结构化并发" = "development/structured-concurrency.md" },
+      { "错误处理" = "development/error-handling.md" },
+    ] },
   ] },
 ]
 

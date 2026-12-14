@@ -4,7 +4,7 @@
 
 - **配置热重载（`PUT /configs`）**：旧监听器、TUN 虚拟网卡、DNS 服务，以及（控制器配置变化时的）REST API 服务必须先停止并释放端口与系统路由，新实例才能无冲突地接管；
 - **Provider 动态更新**：被移除或替换的动态入站监听器与本地文件监视器需要即时停止；
-- **嵌入式与 FFI 生命周期**：`start_scaffold_instance` 与 `clash-ffi` 的 `clash_shutdown()` 允许集成测试或移动端 VPN 扩展在不终止宿主进程的前提下干净停机。
+- **嵌入式与 FFI 生命周期**：`start_scaffold_instance` 与 [`clash-ffi`](ffi-integration.md) 的 `clash_shutdown()` 允许集成测试或移动端 VPN 扩展在不终止宿主进程的前提下干净停机。
 
 ClashRS 以 [`tokio_util::sync::CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html) 作为协作式取消的核心原语。
 

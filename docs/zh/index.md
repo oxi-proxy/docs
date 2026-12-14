@@ -38,7 +38,8 @@ hide:
 - **编写配置文件？** 请查阅 [基础配置](config/index.md)、[DNS 解析与服务](config/dns.md)、[TUN 虚拟网卡](config/tun.md)、[入站代理](config/inbounds/index.md)、[出站代理](config/outbounds/index.md)、[代理组](config/proxy-groups.md)、[路由规则](config/rules.md) 与 [完整配置示例](config/full.md)。
 - **查询命令行参数、构建特性或控制接口？** 请查阅 [参考](reference/index.md)，涵盖 [命令行、环境变量与构建特性](reference/cli.md) 与 [REST API 与外部控制](reference/api.md)。
 - **准备部署、安全加固或迁移？** 请参阅 [指南](guides/index.md)，涵盖 [Mihomo 兼容与迁移](guides/compatibility.md)、[安全模型与安全路径](guides/security.md)、[透明代理与网关部署](guides/transparent-proxy.md)、[服务端与多用户部署](guides/server-deployment.md) 与 [MCP 与 AI 助手](guides/mcp.md)。
-- **参与 ClashRS 开发？** 请阅读 [开发指南](development/index.md)，涵盖 [取消安全性](development/cancellation-safety.md)、[优雅关闭](development/graceful-shutdown.md)、[结构化并发](development/structured-concurrency.md) 与 [错误处理](development/error-handling.md)。
+- **扩展或嵌入 ClashRS？** 阅读 [WebAssembly 插件开发](development/wasm-plugins.md) 编写自定义出站协议，或查阅 [FFI 与移动端集成](development/ffi-integration.md) 将内核嵌入原生与移动应用。
+- **参与 ClashRS 内核开发？** 请阅读 [开发指南](development/index.md)，涵盖工作区架构、[取消安全性](development/cancellation-safety.md)、[优雅关闭](development/graceful-shutdown.md)、[结构化并发](development/structured-concurrency.md) 与 [错误处理](development/error-handling.md)。
 
 ## 相关链接
 

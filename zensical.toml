@@ -69,10 +69,16 @@ nav = [
   ] },
   { "Development" = [
     "development/index.md",
-    { "Cancellation safety" = "development/cancellation-safety.md" },
-    { "Graceful shutdown" = "development/graceful-shutdown.md" },
-    { "Structured concurrency" = "development/structured-concurrency.md" },
-    { "Error handling" = "development/error-handling.md" },
+    { "Extensions & integration" = [
+      { "WebAssembly plugin development" = "development/wasm-plugins.md" },
+      { "FFI & mobile integration" = "development/ffi-integration.md" },
+    ] },
+    { "Core contribution" = [
+      { "Cancellation safety" = "development/cancellation-safety.md" },
+      { "Graceful shutdown" = "development/graceful-shutdown.md" },
+      { "Structured concurrency" = "development/structured-concurrency.md" },
+      { "Error handling" = "development/error-handling.md" },
+    ] },
   ] },
 ]
 

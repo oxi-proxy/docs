@@ -1,6 +1,6 @@
 # GUI Clients & Web Dashboard
 
-ClashRS can be driven by desktop GUI launchers, mobile apps built on `clash-ffi`, or a browser-based Web Dashboard via its REST controller.
+ClashRS can be driven by desktop GUI launchers, mobile apps built on [`clash-ffi`](../development/ffi-integration.md), or a browser-based Web Dashboard via its REST controller.
 
 ## Desktop Clients
 
