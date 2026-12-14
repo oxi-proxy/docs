@@ -40,7 +40,7 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | --- | --- | --- |
 | `GET` | `/` | Health check; returns `{"hello": "clash-rs"}`. |
 | `GET` | `/version` | Returns `{"version": "<version>", "meta": false}` (and optional `commit` when non-empty). |
-| `POST` | `/restart` | Restarts the process after 1 second (preserves CLI args, env, and the original launch working directory—important under `--compatibility`). Returns `{"status": "ok"}`, `404 Not Found` when running embedded, or `409 Conflict` while an upgrade is in progress. |
+| `POST` | `/restart` | Restarts the process after 1 second (preserves CLI args, env, and the original launch working directory—important under `--compatibility`). Returns `{"status": "ok"}`, `404 Not Found` (JSON) when running embedded, or plain-text `409 Conflict` (`"an upgrade is in progress"`) while an upgrade holds the executable lock. |
 | `POST` | `/upgrade` | Downloads and installs a newer release from GitHub Releases, verifies SHA-256 checksum and `-V`, backs up the current binary to `<exe>.old`, and restarts after 1 second. See details below. |
 | `GET` | `/ui`, `/ui/`, `/ui/{*path}` | Serves `external-ui` static files or falls back to the embedded dashboard (`dashboard` feature). No auth required. |
 
@@ -68,7 +68,7 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | `GET` | `/proxies/{name}/delay` | Latency test for a proxy or group. Required query params: `?url=<test_url>&timeout=<ms>`. Returns `{"delay": <ms>, "overall": <ms>}`. |
 | `GET` | `/group` | Lists all proxy groups (`{"proxies": [...]}`). |
 | `GET` | `/group/{name}` | Details for a single proxy group (`404` if not a group). |
-| `GET` | `/group/{name}/delay` | Tests all members in a group. Query params: `?url=<test_url>&timeout=<ms>` (if the group's configured latency test URL is empty/unset, falls back to `?url=`). Returns `{"<group_name>": <ms>}`. |
+| `GET` | `/group/{name}/delay` | Tests all members in a group. Required query params: `?url=<test_url>&timeout=<ms>` (both parameters are required for query parsing; pass an empty `url=` to use the group's configured test URL, or provide a URL as a fallback when the group's configured URL is empty/unset). Returns `{"<group_name>": <ms>}`. |
 
 ### Providers
 

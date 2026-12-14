@@ -91,7 +91,7 @@ proxy-providers:
 ### 行为（`behavior`）与格式（`format`）
 
 - **`behavior`**（必填）：
-  - `domain`：构建为高效 `DomainSet`，支持精确域名、`*.example.com`（单级通配）、`.example.com`（仅子域）、`+.example.com`（自身及所有子域）。会自动将大写及非 ASCII / IDNA 标签规范化为 Punycode（支持 ASCII 点号与全角点号 `.`、`。`、`．`、`｡`），遇无效标签时记录警告并跳过，且会遍历搜索所有通配符分支。
+  - `domain`：构建为高效 `DomainSet`，支持精确域名、`*.example.com`（单级通配）、`.example.com`（仅子域）、`+.example.com`（自身及所有子域）。会自动将大写及非 ASCII / IDNA 标签规范化为 Punycode（支持 ASCII 点号与全角点号 `.`、`。`、`．`、`｡`），若任一标签无效则记录警告并跳过整条域名规则，且会遍历搜索所有通配符分支。
   - `ipcidr`：构建为 IPv4/IPv6 `CidrTrie`。
   - `classical`：不带目标的常规规则列表（`TYPE,PAYLOAD[,OPTIONS]`，不允许嵌套 `RULE-SET`），自动对 `DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-KEYWORD`、无 `no-resolve` 的 `IP-CIDR` 以及 **`IP-ASN`** 建立快速索引。
 - **`format`**（可选，默认 `yaml`）：

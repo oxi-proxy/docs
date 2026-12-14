@@ -32,7 +32,7 @@ YAML 语法与反序列化错误会报告精确的行号、列号、指示符（
 | `redir-port` | — | [`Port`](types.md#port) | 无 | Linux TCP Redirect 透明代理端口（需 `redir` 特性，映射为 `REDIR-IN`）。 |
 | `tproxy-port` | — | [`Port`](types.md#port) | 无 | Linux / Android TProxy 透明代理端口（需 `tproxy` 特性，映射为 `TPROXY-IN`）。 |
 | `authentication` | — | `list[string]` | `[]` | `http`、`socks`、`mixed` 入站认证凭据，格式为 `"username:password"`（按首个 `:` 拆分，无 `:` 时密码为空）。 |
-| `allow-lan` | — | `bool` | `false` | 是否允许非本机地址接入，并统一作用于**所有**入站（包括 `tunnel`、`tproxy`、`shadowsocks`、`anytls`、`hysteria2`）。为 `false` 时，允许来自回环地址或本机任意本地接口地址的连接（缓存 5 秒；IPv6 链路本地地址按 `scope_id` 匹配）。将 `tproxy` 用作局域网网关时，必须设置 `allow-lan: true`。 |
+| `allow-lan` | — | `bool` | `false` | 是否允许非本机地址接入。所有入站均强制执行 `allow-lan` 检查（包括命名 `tunnel`、`tproxy`、`shadowsocks`、`anytls`、`hysteria2`），未单独设置 `allow-lan` 的监听器会实时继承该全局值。**例外**：顶层 `tunnels` 简写会按监听地址显式设置 `allow-lan`（非回环为 `true`、回环为 `false`），不受该全局开关影响。为 `false` 时，允许来自回环地址或本机任意本地接口地址的连接（缓存 5 秒；IPv6 链路本地地址按 `scope_id` 匹配）。将 `tproxy` 用作局域网网关时，需开启 `allow-lan: true`（建议在命名 `tproxy` 监听器上单独设置，避免影响其他端口简写）。 |
 | `disable-keep-alive` | — | `bool` | 桌面/服务端 `false`，Android 与 iOS **`true`** | 禁用 TCP `SO_KEEPALIVE`。为 `false` 时自动设置 TCP 保活探测（入站：空闲 `10s`、间隔 `1s`、重试 `3` 次；出站：空闲 `30s`、间隔 `10s`、重试 `6` 次；Windows 上不设置重试次数）。移动端如需开启，请显式配置 `disable-keep-alive: false`。 |
 | `bind-address` | — | [`BindAddress`](types.md#bindaddress) | `0.0.0.0`（未修改且 `ipv6: true` 时自动升级为 `::`） | 顶层端口简写的监听地址，支持 `*`、`localhost`、`::`、`[::]` 或具体 IP。 |
 | `mode` | — | `rule` \| `global` \| `direct` | `rule` | 路由模式（亦接受首字母大写 `Rule`、`Global`、`Direct`）。 |

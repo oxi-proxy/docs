@@ -27,16 +27,18 @@ Skipping phase 2 (returning immediately after calling `cancel()`) is a frequent 
 - Cancelling a **parent** token automatically cancels all descendants.
 - Cancelling a **child** token affects only that subsystem and its children, leaving the rest of the process running.
 
-In `clash-lib/src/lib.rs`, `start` (invoked by `start_scaffold_with_overrides`) creates or receives a root `shutdown_token`, derives a `stop_token = shutdown_token.child_token()` (cancelled on either shutdown or restart), and derives child tokens for subsystems:
+In `clash-lib/src/lib.rs`, `start` (invoked by `start_scaffold_with_overrides`) receives a root `shutdown_token`, derives `stop_token = shutdown_token.child_token()` (cancelled on either shutdown or restart) for the API server and reload loop, while `create_components` creates a **separate root** `components_token` for each `RuntimeComponents` generation (cancelling `stop_token` does not directly cancel component listeners; `start` explicitly stops the active components during cleanup):
 
 ```text
-shutdown_token  (cancelled by Ctrl+C, clash_lib::shutdown(), or caller)
+shutdown_token  (cancelled by clash-bin signal handler, clash_lib::shutdown(), or caller)
 └── stop_token                (cancelled on shutdown OR restart)
     ├── api_runner_token      (cancelled on exit, restart, or controller reload)
-    ├── reload_token          (child for replacement ApiRunner instances)
-    └── components_token      (per-RuntimeComponents generation during hot reload)
-        ├── inbound_manager_token
-        └── dns_listener_token
+    └── reload_token          (stops reload loop; derives replacement ApiRunner tokens)
+
+components_token  (separate root created per RuntimeComponents generation by create_components)
+├── inbound_manager_token
+├── dns_listener_token
+└── tun_runner_token
 ```
 
 !!! tip "Use `drop_guard()` on Early-Exit Ownership Paths"
@@ -48,13 +50,13 @@ shutdown_token  (cancelled by Ctrl+C, clash_lib::shutdown(), or caller)
 
 ClashRS exposes two lifecycle styles:
 
-- **Process-global (`start_scaffold` / `start_scaffold_with_overrides`)**: Registers the root `CancellationToken` in the static `SHUTDOWN_TOKEN` registry so `clash_lib::shutdown()` (and FFI `clash_shutdown()`) can cancel it from another thread. `start` waits on:
+- **Process-global (`start_scaffold` / `start_scaffold_with_overrides`)**: Registers the root `CancellationToken` in the static `SHUTDOWN_TOKEN` registry so `clash_lib::shutdown()` (and FFI `clash_shutdown()`) can cancel it from another thread. `start` itself does **not** install a Ctrl+C / signal listener—the `clash-bin` binary handles OS signals (`Ctrl+C` / `SIGTERM`) and cancels the token, and embedded hosts must handle signals themselves. Inside `start`, the main loop simply awaits either cancellation or a restart request:
 
     ```rust
-    tokio::select! {
-        result = tokio::signal::ctrl_c() => { result.map_err(Error::Io)?; }
-        _ = shutdown_token.cancelled() => {}
-    }
+    let restarting = tokio::select! {
+        () = shutdown_token.cancelled() => false,
+        () = process.restart_requested() => true,
+    };
     ```
 
 - **Instance-scoped (`start_scaffold_instance`)**: Returns `(std::thread::JoinHandle<()>, CancellationToken)` without touching the global registry. Prefer this in integration tests and multi-instance embedding so instances never interfere with each other.

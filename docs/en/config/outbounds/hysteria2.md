@@ -13,7 +13,7 @@
 | `port` | — | `u16` | Yes | — | Primary UDP port. |
 | `password` | — | `string` | Yes | — | Hysteria2 authentication password. |
 | `skip-cert-verify` | — | `bool` | No | `false` | Skip TLS certificate chain verification (handshake signatures are still verified when `fingerprint` pinning is used). |
-| `up` | — | [`Bandwidth`](../types.md#bandwidth) | No | `0` (unset) | Upload bandwidth limit (integer/numeric string in Mbps or rate string like `"50 Mbps"`, `"5 MBps"`). When `up > 0` and the server returns a fixed non-zero `Hysteria-CC-RX`, installs **Brutal** congestion control at `min(server_rx, up)` bytes/sec; otherwise keeps default **BBR**. |
+| `up` | — | [`Bandwidth`](../types.md#bandwidth) | No | `0` (unset) | Upload bandwidth limit (integer/numeric string in Mbps or rate string like `"50 Mbps"`, `"5 MBps"`). When `up > 0` and the server returns a fixed `Hysteria-CC-RX` value, installs **Brutal** congestion control (at `up` bytes/sec when the server sends `0`, or `min(server_rx, up)` bytes/sec when non-zero); when `up` is unset/`0` or the server returns `auto`, keeps default **BBR**. |
 | `down` | — | [`Bandwidth`](../types.md#bandwidth) | No | `0` (unset) | Download bandwidth limit (integer/numeric string in Mbps or rate string like `"50 Mbps"`, `"5 MBps"`). Advertised to the server as `Hysteria-CC-RX` (bytes/sec) during authentication. |
 | `ports` | — | `string` | No | `None` | Port hopping ranges/list (e.g. `"20000-30000,40000"`). |
 | `hop-interval` | `hop_interval` | `u64` (seconds) | No | `30` | Port hopping interval. |

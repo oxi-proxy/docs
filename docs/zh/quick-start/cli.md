@@ -53,7 +53,6 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | `CLASH_RS_BACKOFF_ROUNDS` | 正整数 | `12` | 自动健康检查对连续失败 3 次及以上死节点的退避轮数（每 `N` 轮重试一次）。 |
 | `CLASH_RS_HEALTHCHECK_CONCURRENCY` | 正整数 | `8` | 代理健康检查最大并发数。 |
 | `SSLKEYLOGFILE` | 文件路径 | 未设置 | 设置后启用 `rustls::KeyLogFile` 导出 TLS 密钥日志，便于 Wireshark 抓包调试。 |
-| `TS_AUTH_KEY` | 字符串 | 未设置 | 当 YAML 中 Tailscale 出站未填写 `auth-key` 时使用的回退认证密钥。 |
 
 ## Linux systemd 服务配置示例
 

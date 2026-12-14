@@ -81,7 +81,7 @@ Configuration reloads (`PUT /configs`) must never leave the core half-configured
 
 ### 6. Boundary Rules: REST API and FFI
 
-- **REST API**: Return structured JSON (`{"message": "..."}`) with accurate status codes (for example, `400 Bad Request` for invalid config payloads, `404 Not Found` when `POST /restart` or `POST /upgrade` is called in an embedded host, `409 Conflict` for `POST /restart` or `POST /upgrade` while an upgrade is already in progress, `500 Internal Server Error` for internal failures). Never expose sensitive secrets or raw panics in response bodies.
+- **REST API**: Return structured JSON (`{"message": "..."}`) with accurate status codes (for example, `400 Bad Request` for invalid config payloads, `404 Not Found` when `POST /restart` or `POST /upgrade` is called in an embedded host, `409 Conflict` for `POST /upgrade` while an upgrade is already in progress, `500 Internal Server Error` for internal failures). Note that `POST /restart` currently returns a plain-text `409 Conflict` (`"an upgrade is in progress"`) when an upgrade holds the executable lock. Never expose sensitive secrets or raw panics in response bodies.
 - **FFI (`clash-ffi`)**: Check incoming pointers for null before dereferencing, convert `Result` errors into explicit C strings or integer status codes, and avoid panicking anywhere inside `extern "C"` functions (unwinding across FFI is undefined behavior).
 
 ## Review Checklist

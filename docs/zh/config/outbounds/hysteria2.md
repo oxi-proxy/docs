@@ -13,7 +13,7 @@
 | `port` | — | `u16` | 是 | — | 主 UDP 端口。 |
 | `password` | — | `string` | 是 | — | Hysteria2 认证密码。 |
 | `skip-cert-verify` | — | `bool` | 否 | `false` | 是否跳过 TLS 证书链校验（即使设为 `true`，握手签名校验在启用 `fingerprint` 固定校验时仍会执行）。 |
-| `up` | — | [`Bandwidth`](../types.md#bandwidth) | 否 | `0`（未设置） | 上行带宽上限（接受整数/数字字符串表示 Mbps，或带单位的速率字符串如 `"50 Mbps"`、`"5 MBps"`）。当 `up > 0` 且服务端返回非零固定 `Hysteria-CC-RX` 时，启用速率为 `min(server_rx, up)` 字节/秒的 **Brutal** 拥塞控制；否则保持默认 **BBR**。 |
+| `up` | — | [`Bandwidth`](../types.md#bandwidth) | 否 | `0`（未设置） | 上行带宽上限（接受整数/数字字符串表示 Mbps，或带单位的速率字符串如 `"50 Mbps"`、`"5 MBps"`）。当 `up > 0` 且服务端返回固定数值的 `Hysteria-CC-RX` 时启用 **Brutal** 拥塞控制（服务端返回 `0` 时按 `up` 字节/秒发送，返回非零值时取 `min(server_rx, up)` 字节/秒）；当 `up` 未设置/`0` 或服务端返回 `auto` 时保持默认 **BBR**。 |
 | `down` | — | [`Bandwidth`](../types.md#bandwidth) | 否 | `0`（未设置） | 下行带宽上限（接受整数/数字字符串表示 Mbps，或带单位的速率字符串如 `"50 Mbps"`、`"5 MBps"`），在认证阶段作为 `Hysteria-CC-RX`（字节/秒）通告给服务端。 |
 | `ports` | — | `string` | 否 | 无 | 端口跳跃范围/列表（如 `"20000-30000,40000"`）。 |
 | `hop-interval` | `hop_interval` | `u64`（秒） | 否 | `30` | 端口跳跃间隔。 |

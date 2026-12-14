@@ -93,7 +93,7 @@ To opt out of safe-path checking, set `SKIP_SAFE_PATH_CHECK` to `1`, `t`, `T`, `
 | `hosts` list values | **Supported** (single IP or list of IPs) |
 | `mmdb` (`geoip.metadb`) | **Supported** (both MaxMind `geoip2::Country` and Mihomo `geoip.metadb`, including service tags) |
 | `proxies[].type: http / snell / ssr` | Not supported (parse error) |
-| `hysteria2` (`skip-cert-verify`, `up`/`down`) | `skip-cert-verify` is optional (defaults to `false`); `up`/`down` accept Mihomo bandwidth strings (`"50 Mbps"`, etc.) with Brutal congestion control |
+| `hysteria2` (`skip-cert-verify`, `up`/`down`) | `skip-cert-verify` is optional (defaults to `false`); `up`/`down` accept Mihomo bandwidth strings (`"50 Mbps"`, etc.) and negotiate Brutal congestion control when `up > 0` and the server returns a fixed `Hysteria-CC-RX` value (including `0`); otherwise keeps BBR |
 | `vmess` without `cipher` | Explicitly set `cipher: auto` (or concrete cipher) |
 | `http` provider `header` | **Supported** on `proxy-providers`, `rule-providers`, and `inbound-providers` |
 | `proxy-groups` `filter` / `include-all` | Not implemented |

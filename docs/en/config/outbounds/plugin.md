@@ -44,7 +44,7 @@ proxies:
   - name: custom-node
     type: my-proto
     server: proxy.example.com
-    dialer-proxy: jump-box
+    # dialer-proxy: jump-box # optional: must reference a defined proxy or group
     port: 443
     token: "secret-token"
     udp: true

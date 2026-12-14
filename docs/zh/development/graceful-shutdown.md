@@ -27,16 +27,18 @@ ClashRS 以 [`tokio_util::sync::CancellationToken`](https://docs.rs/tokio-util/l
 - 取消**父令牌**会自动级联取消所有子令牌；
 - 取消**子令牌**仅影响该子系统及其下属任务，不影响进程其他部分。
 
-在 `clash-lib/src/lib.rs` 的 `start`（由 `start_scaffold_with_overrides` 调用）中，根 `shutdown_token` 会先派生出 `stop_token = shutdown_token.child_token()`（在停机或重启时触发取消），再向下派生各子系统令牌：
+在 `clash-lib/src/lib.rs` 的 `start`（由 `start_scaffold_with_overrides` 调用）中，根 `shutdown_token` 会派生出 `stop_token = shutdown_token.child_token()`（在停机或重启时触发取消）用于控制 API 服务与重载循环；而 `create_components` 会为每代 `RuntimeComponents` 创建一个**独立的根令牌** `components_token`（取消 `stop_token` 不会直接级联取消组件监听器，而是由 `start` 在清理阶段显式停止当前组件）：
 
 ```text
-shutdown_token（由 Ctrl+C、clash_lib::shutdown() 或调用方触发）
+shutdown_token（由 clash-bin 信号处理器、clash_lib::shutdown() 或调用方触发）
 └── stop_token                （停机或重启时取消）
     ├── api_runner_token      （进程退出、重启或控制器配置变更时取消）
-    ├── reload_token          （热重载后新 ApiRunner 的父令牌）
-    └── components_token      （每代 RuntimeComponents 独立持有）
-        ├── inbound_manager_token
-        └── dns_listener_token
+    └── reload_token          （停止重载循环，并为重载后的新 ApiRunner 派生子令牌）
+
+components_token（每代 RuntimeComponents 由 create_components 独立创建的根令牌）
+├── inbound_manager_token
+├── dns_listener_token
+└── tun_runner_token
 ```
 
 !!! tip "在早退路径上使用 `drop_guard()`"
@@ -48,13 +50,13 @@ shutdown_token（由 Ctrl+C、clash_lib::shutdown() 或调用方触发）
 
 ClashRS 提供两种生命周期接入方式：
 
-- **进程全局模式（`start_scaffold` / `start_scaffold_with_overrides`）**：将根 `CancellationToken` 注册到全局静态 `SHUTDOWN_TOKEN`，从而支持其他线程通过 `clash_lib::shutdown()`（及 FFI `clash_shutdown()`）触发停机。`start` 等待退出信号：
+- **进程全局模式（`start_scaffold` / `start_scaffold_with_overrides`）**：将根 `CancellationToken` 注册到全局静态 `SHUTDOWN_TOKEN`，从而支持其他线程通过 `clash_lib::shutdown()`（及 FFI `clash_shutdown()`）触发停机。`start` 本身**不会**注册 Ctrl+C / 信号监听——由 `clash-bin` 可执行程序监听系统信号（`Ctrl+C` / `SIGTERM`）并取消令牌，嵌入式宿主需要自行处理信号。`start` 内部仅等待令牌取消或重启请求：
 
     ```rust
-    tokio::select! {
-        result = tokio::signal::ctrl_c() => { result.map_err(Error::Io)?; }
-        _ = shutdown_token.cancelled() => {}
-    }
+    let restarting = tokio::select! {
+        () = shutdown_token.cancelled() => false,
+        () = process.restart_requested() => true,
+    };
     ```
 
 - **独立实例模式（`start_scaffold_instance`）**：直接返回 `(std::thread::JoinHandle<()>, CancellationToken)`，不接触全局注册表。编写集成测试或在单进程内嵌入多个实例时应优先采用该接口，避免实例间相互干扰。

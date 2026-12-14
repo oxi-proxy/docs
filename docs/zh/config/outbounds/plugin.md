@@ -44,7 +44,7 @@ proxies:
   - name: custom-node
     type: my-proto
     server: proxy.example.com
-    dialer-proxy: jump-box
+    # dialer-proxy: jump-box # 可选：须引用已定义的代理节点或代理组
     port: 443
     token: "secret-token"
     udp: true

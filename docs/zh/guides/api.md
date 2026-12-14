@@ -40,7 +40,7 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | --- | --- | --- |
 | `GET` | `/` | 欢迎/存活接口，返回 `{"hello": "clash-rs"}`。 |
 | `GET` | `/version` | 返回 `{"version": "<version>", "meta": false}`（非空时附带 `commit`）。 |
-| `POST` | `/restart` | 1 秒后重启进程（保留原命令行参数、环境变量及初始启动工作目录，在 `--compatibility` 下尤为重要）。返回 `{"status": "ok"}`；嵌入式运行时返回 `404 Not Found`；升级进行中返回 `409 Conflict`。 |
+| `POST` | `/restart` | 1 秒后重启进程（保留原命令行参数、环境变量及初始启动工作目录，在 `--compatibility` 下尤为重要）。返回 `{"status": "ok"}`；嵌入式运行时返回 `404 Not Found`（JSON）；升级持锁期间返回纯文本 `409 Conflict`（`"an upgrade is in progress"`）。 |
 | `POST` | `/upgrade` | 从 GitHub Releases 下载并原地升级二进制（校验 SHA-256 与 `-V`，备份旧程序至 `<exe>.old`，1 秒后重启）。详见下方说明。 |
 | `GET` | `/ui`、`/ui/`、`/ui/{*path}` | 提供 `external-ui` 静态资源；未配置或为空时回退至内置面板（`dashboard` 特性）。免鉴权。 |
 
@@ -68,7 +68,7 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | `GET` | `/proxies/{name}/delay` | 单节点/代理组测速。必填参数：`?url=<test_url>&timeout=<ms>`。返回 `{"delay": <ms>, "overall": <ms>}`。 |
 | `GET` | `/group` | 获取所有代理组列表（`{"proxies": [...]}`）。 |
 | `GET` | `/group/{name}` | 获取单个代理组详情（非组或不存在返回 `404`）。 |
-| `GET` | `/group/{name}/delay` | 对指定代理组及其所有成员测速。参数：`?url=<test_url>&timeout=<ms>`（若代理组自身未配置测速 URL 或为空，则回退使用 `?url=`）。返回 `{"<group_name>": <ms>}`。 |
+| `GET` | `/group/{name}/delay` | 对指定代理组及其所有成员测速。必填参数：`?url=<test_url>&timeout=<ms>`（两个查询参数均须提供；若代理组已配置测速 URL 可传空值 `url=`，当组自身未配置或为空时回退使用 `?url=`）。返回 `{"<group_name>": <ms>}`。 |
 
 ### 提供者（Providers）
 

@@ -93,7 +93,7 @@ clash-rs -d C:\clash -c config.yaml
 | `hosts` 列表值 | **已支持**（支持单个 IP 或 IP 列表） |
 | `mmdb`（`geoip.metadb`） | **已支持**（同时兼容 MaxMind `geoip2::Country` 与 Mihomo `geoip.metadb`，含服务标签） |
 | `proxies[].type: http / snell / ssr` | 不支持（YAML 解析报错） |
-| `hysteria2`（`skip-cert-verify`、`up`/`down`） | `skip-cert-verify` 可选（默认 `false`）；`up`/`down` 支持 Mihomo 带宽字符串（如 `"50 Mbps"`）并启用 Brutal 拥塞控制 |
+| `hysteria2`（`skip-cert-verify`、`up`/`down`） | `skip-cert-verify` 可选（默认 `false`）；`up`/`down` 支持 Mihomo 带宽字符串（如 `"50 Mbps"`），当 `up > 0` 且服务端返回固定数值的 `Hysteria-CC-RX`（含 `0`）时协商启用 Brutal 拥塞控制，否则保持 BBR |
 | `vmess` 省略 `cipher` | 需显式指定 `cipher: auto`（或具体算法） |
 | `http` Provider 的 `header` | **已支持**，适用于 `proxy-providers`、`rule-providers` 与 `inbound-providers` |
 | `proxy-groups` 的 `filter` / `include-all` | 未实现 |

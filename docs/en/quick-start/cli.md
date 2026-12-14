@@ -53,7 +53,6 @@ clash-rs -d ./data -c config.yaml -l clash.log
 | `CLASH_RS_BACKOFF_ROUNDS` | Positive integer | `12` | Health-check backoff interval (in rounds) for proxies that fail 3+ consecutive checks. |
 | `CLASH_RS_HEALTHCHECK_CONCURRENCY` | Positive integer | `8` | Maximum concurrent proxy health checks. |
 | `SSLKEYLOGFILE` | File path | Unset | When present, enables `rustls::KeyLogFile` TLS key logging for packet inspection tools such as Wireshark. |
-| `TS_AUTH_KEY` | String | Unset | Fallback auth key for Tailscale outbounds when `auth-key` is omitted in YAML. |
 
 ## Running as a systemd Service (Linux)
 

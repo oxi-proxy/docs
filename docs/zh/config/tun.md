@@ -40,7 +40,7 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
 | `gateway-v6` | — | IPv6 CIDR | 由 `dns.fake-ip-range6` 推导（非 Apple），或 `fdfe:dcba:9876::1/126`（Mihomo + `ipv6: true`），否则无 | TUN 接口 IPv6 地址与网段（配置即启用 TUN IPv6）。省略时的推导顺序：（1）当 `tun.enable`、`dns.enable`、`dns.ipv6`、`enhanced-mode: fake-ip` 与 `fake-ip-range6` 均设置时，推导为 `<fake-ip-range6 network + 1>/<prefix_len>`（Apple 平台除外）；（2）否则在共享配置模式且顶层 `ipv6: true` 时默认 `fdfe:dcba:9876::1/126`。若显式设置的 `gateway-v6` 位于 `fake-ip-range6` 的可分配租约范围内，会报 `InvalidConfig`。 |
 | `routes` | — | `list[CIDR]` | 无 | 原生模式下的自定义路由网段列表。当 `auto-route: true` 时，会先将 `routes` 合并进纳入网段，再扣除 `route-exclude-address`。 |
 | `route-all` | — | `bool` | `false` | 原生模式下的全流量接管开关（仅在 `auto-route: false` 时生效）。 |
-| `auto-route` | — | `bool` | **`true`**（原生与 Mihomo 模式均默认） | 自动安装系统路由；若需仅使用原生 `route-all` / `routes`，请显式设置 `auto-route: false`。 |
+| `auto-route` | — | `bool` | **`true`**（原生与 Mihomo 模式均默认） | 自动安装系统路由；若需仅使用原生 `route-all` / `routes`，请显式设置 `auto-route: false`。注意显式设置 `auto-route: false` 仍会触发共享配置默认值——当 `dns.enable: true` 且省略 `dns-hijack` 时，ClashRS 会默认启用 `any:53` 劫持（若需原生路由且不劫持 DNS，请同时显式设置 `dns-hijack: false`）。 |
 | `route-address` | — | `list[CIDR]` | `[]` | 纳入 TUN 的目标网段（需 `auto-route: true`）；若为空且设置了 `route-exclude-address`，默认从 `0.0.0.0/0`（及 IPv6 `::/0`）开始拆分。 |
 | `route-exclude-address` | — | `list[CIDR]` | `[]` | 从接管网段中排除的 CIDR 列表（需 `auto-route: true`），内部自动做子网拆分。 |
 | `mtu` | — | `u16` | Windows `65535`，其他平台 `1500` | TUN 接口 MTU。 |

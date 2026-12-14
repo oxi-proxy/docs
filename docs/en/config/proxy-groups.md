@@ -13,7 +13,7 @@ Proxy groups combine individual outbound proxies and [`proxy-providers`](provide
 ### Health-Check & Selection Lifecycle
 
 - **Name-based tracking**: `select` and `url-test` track their chosen node **by name**, preserving the selection across provider refreshes and node reordering.
-- **Lazy checks & backoff**: `url-test`, `load-balance`, and `smart` trigger lazy health checks on dial when `lazy: true`; dead-proxy backoff is tracked per proxy.
+- **Lazy checks & backoff**: For `url-test`, `load-balance`, and `smart` with `lazy: true`, dialing marks the provider as recently used (`last_touch`) rather than starting a health check immediately; the initial and subsequent checks still run on the periodic timer tick (up to nearly one full `interval` later). Dead-proxy backoff is tracked per proxy.
 - **Clean reload cancellation**: Background health-check loops and `smart` stats persistence tasks cancel cleanly on config reload.
 
 !!! note "Unsupported Mihomo Proxy Group Keys"
@@ -78,7 +78,7 @@ Selects the first alive proxy in list order; falls back to the first proxy if al
 
 ### 4. `load-balance`
 
-Distributes connections across alive proxies. Reports `support_udp() == true` whenever **any** member proxy supports UDP.
+Distributes connections across alive proxies. Reports `support_udp() == true` whenever **any** member proxy supports UDP—note that `connect_datagram()` still selects a member using the configured strategy without filtering out non-UDP proxies (e.g. `ssh`), so ensure all members support UDP if the group carries UDP traffic.
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ Chains proxies in order (`proxies[0] -> proxies[1] -> ... -> destination`) for m
 
 ### 6. `smart`
 
-Adaptive scoring group that ranks proxies using historical latency, success rate, trend, stability, packet loss, RTT, and failure penalties. Supports exponential-backoff retries on TCP (100 ms up to 5 s); UDP selects the top-ranked node directly. `profile.store-smart-stats` (default `true`) is strictly honored on both load and save, persisting stats periodically (every 30 seconds) with an immediate cache flush before reload and on shutdown.
+Adaptive scoring group that ranks proxies using historical latency, success rate, trend, stability, packet loss, RTT, and failure penalties. Supports exponential-backoff retries on TCP (100 ms up to 5 s); UDP selects the top-ranked node directly. `profile.store-smart-stats` (default `true`) is strictly honored on both load and save: a background task exports stats into the cache every 30 seconds, and config reload / graceful shutdown flushes whatever has already been exported to the cache (updates collected after the last 30-second export are not re-exported first and may be absent after restart).
 
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |

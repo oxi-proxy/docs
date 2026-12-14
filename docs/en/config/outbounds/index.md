@@ -39,7 +39,7 @@ Shared by `ss`, `socks5`, `anytls`, `trojan`, `vmess`, `vless`, `wireguard`, `tu
 | `name` | — | `string` | Yes | Unique proxy name. |
 | `server` | — | `string` | Yes | Server hostname or IP. |
 | `port` | — | `u16` | Yes | Server port (integer). |
-| `connect-via` | `dialer-proxy` | `string` | No | Upstream proxy or proxy group name used to dial this proxy. Resolved dynamically per connection across: (1) static proxies and groups, (2) sibling proxies in the same `proxy-provider`, and (3) `GLOBAL` (all provider proxies). Follows chained `dialer-proxy` hops with loop detection, and returns an error instead of silently falling back to `DIRECT` if the target proxy is missing or broken. |
+| `connect-via` | `dialer-proxy` | `string` | No | Upstream proxy or proxy group name used to dial this proxy (**for protocols that support `connect-via` in the table above**; protocols marked *Not supported*—such as `tuic`, which accepts the field in YAML but ignores it at runtime, as well as `shadowquic`, `ssh`, `hysteria2`, `tailscale`, and `tor`—dial directly). For supported protocols, resolved dynamically per connection across: (1) static proxies and groups, (2) sibling proxies in the same `proxy-provider`, and (3) `GLOBAL` (all provider proxies), following chained `dialer-proxy` hops with loop detection and returning an error instead of silently falling back to `DIRECT` if the target proxy is missing or broken. |
 
 ## Built-in `direct` and `reject`
 

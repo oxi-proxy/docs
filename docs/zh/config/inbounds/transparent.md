@@ -18,15 +18,7 @@
 | `udp` | `bool` | `true` | 配置字段兼容；运行时 `TproxyInbound` 始终处理 UDP。 |
 | `dns-hijack` | `bool` | `true` | 是否劫持经由 TProxy 的 UDP DNS 流量交由内置 DNS 解析。 |
 
-=== "顶层端口简写"
-
-    ```yaml
-    tproxy-port: 7893
-    allow-lan: true # 作为局域网透明网关时必须开启
-    routing-mark: 6666
-    ```
-
-=== "命名监听器"
+=== "命名监听器（局域网网关推荐）"
 
     ```yaml
     listeners:
@@ -34,14 +26,22 @@
         type: tproxy
         listen: 0.0.0.0
         port: 7893
-        allow-lan: true # 作为局域网透明网关时必须开启
+        allow-lan: true # 仅对 tproxy-in 放开局域网接入
         udp: true
         dns-hijack: true
         fw-mark: 6666
     ```
 
+=== "顶层端口简写"
+
+    ```yaml
+    tproxy-port: 7893
+    allow-lan: true # 会同时放开所有顶层简写端口（含 mixed-port）的局域网接入
+    routing-mark: 6666
+    ```
+
 !!! warning "`tproxy` 强制校验 `allow-lan`（破坏性变更）"
-    `tproxy` 在 TCP 与 UDP 上均强制校验 `allow-lan`。当 `allow-lan: false`（默认）时，仅接受本机自身发出的流量；若将 ClashRS 作为**局域网透明网关**，必须设置 `allow-lan: true`（在顶层或在 `tproxy` 监听器上配置）。
+    `tproxy` 在 TCP 与 UDP 上均强制校验 `allow-lan`。当 `allow-lan: false`（默认）时，仅接受本机自身发出的流量。若将 ClashRS 用作**局域网透明网关**，建议优先采用上方**命名监听器**写法，仅在 `tproxy-in` 上设置 `allow-lan: true`。若改用顶层 `allow-lan: true`，所有顶层简写监听器（如 `mixed-port`、`port`、`socks-port`）都会一并对局域网开放；使用顶层开关前务必先配置 `authentication`。
 
 !!! tip "Linux 路由防环与自环保护"
     - 务必配置顶层 `routing-mark`（或 `fw-mark`），并在 `iptables` / `nftables` 的 `TPROXY` 规则中跳过带有该标记的数据包，避免 ClashRS 自身发出的出站流量再次回流至 `tproxy-port`。
