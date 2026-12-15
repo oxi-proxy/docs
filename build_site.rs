@@ -3,8 +3,9 @@
 edition = "2024"
 ---
 
-//! Build the English and Simplified Chinese manuals and their shared language
-//! selection page. Run with `cargo +nightly -Zscript build_site.rs`.
+//! Build the English and Simplified Chinese manuals and copy the static pages
+//! in `landing/` (site root, 404 and language selection).
+//! Run with `cargo +nightly -Zscript build_site.rs`.
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -29,18 +30,29 @@ fn run() -> Result<(), Box<dyn Error>> {
 		run_zensical(&root, config)?;
 	}
 
-	let src = root.join("landing").join("index.html");
-	let dst = root.join("site").join("clash").join("index.html");
-	if let Some(parent) = dst.parent() {
-		std::fs::create_dir_all(parent)?;
+	copy_dir(&root.join("landing"), &root.join("site"))
+}
+
+fn copy_dir(src: &Path, dst: &Path) -> Result<(), Box<dyn Error>> {
+	std::fs::create_dir_all(dst)?;
+	for entry in std::fs::read_dir(src)? {
+		let from = entry?.path();
+		let Some(name) = from.file_name() else {
+			continue;
+		};
+		let to = dst.join(name);
+		if from.is_dir() {
+			copy_dir(&from, &to)?;
+		} else {
+			std::fs::copy(&from, &to).map_err(|error| {
+				format!(
+					"failed to copy {} to {}: {error}",
+					from.display(),
+					to.display()
+				)
+			})?;
+		}
 	}
-	std::fs::copy(&src, &dst).map_err(|error| {
-		format!(
-			"failed to copy {} to {}: {error}",
-			src.display(),
-			dst.display()
-		)
-	})?;
 	Ok(())
 }
 

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ClashRS User Manual in English and Simplified Chinese / ClashRS 中英双语用户手册">
+<title>ClashRS · Documentation</title>
+<link rel="icon" href="en/assets/images/clashrs.png">
+<link rel="alternate" hreflang="en" href="en/">
+<link rel="alternate" hreflang="zh" href="zh/">
+<link rel="alternate" hreflang="x-default" href="en/">
+<link rel="stylesheet" href="../landing.css">
+<style>
+  .lang-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .card[data-recommended="true"] {
+    border-color: var(--border-hover);
+  }
+
+  .badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .lang-code {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .rec-badge {
+    display: none;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .card[data-recommended="true"] .rec-badge {
+    display: inline-flex;
+  }
+
+  .lang-name {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+
+  .lang-desc {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  @media (max-width: 540px) {
+    .lang-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <img class="logo" src="en/assets/images/clashrs.png" alt="ClashRS" width="72" height="72">
+    <h1>ClashRS</h1>
+    <p class="subtitle">Select documentation language · 请选择文档语言</p>
+  </header>
+
+  <nav class="lang-grid" aria-label="Language">
+    <a class="card" href="en/" hreflang="en" lang="en" data-lang="en">
+      <div class="card-top">
+        <span class="badges">
+          <span class="lang-code">EN</span>
+          <span class="rec-badge">Recommended</span>
+        </span>
+        <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"/>
+          <path d="m12 5 7 7-7 7"/>
+        </svg>
+      </div>
+      <div>
+        <span class="lang-name">English</span>
+        <span class="lang-desc">ClashRS User Manual</span>
+      </div>
+    </a>
+
+    <a class="card" href="zh/" hreflang="zh" lang="zh" data-lang="zh">
+      <div class="card-top">
+        <span class="badges">
+          <span class="lang-code">ZH</span>
+          <span class="rec-badge">推荐</span>
+        </span>
+        <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"/>
+          <path d="m12 5 7 7-7 7"/>
+        </svg>
+      </div>
+      <div>
+        <span class="lang-name">简体中文</span>
+        <span class="lang-desc">ClashRS 用户手册</span>
+      </div>
+    </a>
+  </nav>
+
+  <footer>
+    <a href="https://github.com/oxi-proxy/clash-rs">oxi-proxy/clash-rs</a>
+    <span class="dot" aria-hidden="true">·</span>
+    <a href="https://github.com/oxi-proxy/docs">oxi-proxy/docs</a>
+    <span class="dot" aria-hidden="true">·</span>
+    <a href="https://github.com/oxi-proxy/clash-rs/releases">Releases</a>
+  </footer>
+</main>
+<script>
+  (function () {
+    var langs = navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || ""];
+    var preferred = "en";
+    for (var i = 0; i < langs.length; i++) {
+      var code = String(langs[i]).toLowerCase();
+      if (code.startsWith("zh")) { preferred = "zh"; break; }
+      if (code.startsWith("en")) { preferred = "en"; break; }
+    }
+    var card = document.querySelector('.card[data-lang="' + preferred + '"]');
+    if (card) card.setAttribute("data-recommended", "true");
+  })();
+</script>
+</body>
+</html>
