@@ -9,8 +9,9 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="landing.css">
 <style>
-  html[lang="en"] [lang="zh"],
-  html[lang="zh"] [lang="en"] {
+  /* Not keyed on html[lang]: browser translation rewrites it. */
+  html:not(.zh) .show-zh,
+  html.zh .show-en {
     display: none;
   }
 
@@ -99,39 +100,44 @@
 </style>
 <script>
   (function () {
-    var langs = navigator.languages || [navigator.language || ""];
+    var langs = navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || ""];
     var preferred = langs.find(function (code) { return /^(en|zh)/i.test(code); });
-    if (/^zh/i.test(preferred)) document.documentElement.lang = "zh";
+    if (/^zh/i.test(preferred)) {
+      document.documentElement.lang = "zh";
+      document.documentElement.classList.add("zh");
+    }
   })();
 </script>
 </head>
 <body>
 <button class="lang-switch" type="button">
-  <span lang="en">简体中文</span>
-  <span lang="zh">English</span>
+  <span class="show-en" lang="zh">简体中文</span>
+  <span class="show-zh" lang="en">English</span>
 </button>
 <main>
   <header class="hero">
     <img class="logo" src="logo.svg" alt="" width="72" height="72">
     <h1>oxi-proxy</h1>
     <p class="subtitle">
-      <span lang="en">Open-source network proxy tools, written in Rust</span>
-      <span lang="zh">用 Rust 编写的开源网络代理工具</span>
+      <span class="show-en" lang="en">Open-source network proxy tools, written in Rust</span>
+      <span class="show-zh" lang="zh">用 Rust 编写的开源网络代理工具</span>
     </p>
   </header>
 
   <div class="projects">
     <section class="card primary">
       <h2>ClashRS</h2>
-      <p lang="en">A rule-based proxy core with Clash-compatible configuration, TUN and a built-in dashboard.</p>
-      <p lang="zh">基于规则的代理核心，兼容 Clash 配置，支持 TUN，内置 Web 面板。</p>
-      <div class="links" lang="en">
+      <p class="show-en" lang="en">A rule-based proxy core with Clash-compatible configuration, TUN and a built-in dashboard.</p>
+      <p class="show-zh" lang="zh">基于规则的代理核心，兼容 Clash 配置，支持 TUN，内置 Web 面板。</p>
+      <div class="links show-en" lang="en">
         <a href="clash/en/">Documentation</a>
         <a href="clash/en/quick-start/">Quick start</a>
         <a href="https://github.com/oxi-proxy/clash-rs/releases">Download</a>
         <a href="https://github.com/oxi-proxy/clash-rs">GitHub</a>
       </div>
-      <div class="links" lang="zh">
+      <div class="links show-zh" lang="zh">
         <a href="clash/zh/">文档</a>
         <a href="clash/zh/quick-start/">快速开始</a>
         <a href="https://github.com/oxi-proxy/clash-rs/releases">下载</a>
@@ -141,8 +147,8 @@
 
     <section class="card">
       <h2>ChocLite</h2>
-      <p lang="en">A simple app built on ClashRS. Add a subscription, turn it on, and it works.</p>
-      <p lang="zh">基于 ClashRS 的简洁客户端，添加订阅、打开开关即可使用。</p>
+      <p class="show-en" lang="en">A simple app built on ClashRS. Add a subscription, turn it on, and it works.</p>
+      <p class="show-zh" lang="zh">基于 ClashRS 的简洁客户端，添加订阅、打开开关即可使用。</p>
       <div class="links">
         <a href="https://github.com/oxi-proxy/clash-rs-desktop/releases">Windows / Linux</a>
         <a href="https://apps.apple.com/app/id6467517938">App Store</a>
@@ -150,16 +156,16 @@
     </section>
 
     <section class="card">
-      <h2 lang="en">Plugins</h2>
-      <h2 lang="zh">插件</h2>
-      <p lang="en">Add outbound protocols to ClashRS as sandboxed WebAssembly components.</p>
-      <p lang="zh">以沙箱化的 WebAssembly 组件为 ClashRS 扩展出站协议。</p>
-      <div class="links" lang="en">
+      <h2 class="show-en" lang="en">Plugins</h2>
+      <h2 class="show-zh" lang="zh">插件</h2>
+      <p class="show-en" lang="en">Add outbound protocols to ClashRS as sandboxed WebAssembly components.</p>
+      <p class="show-zh" lang="zh">以沙箱化的 WebAssembly 组件为 ClashRS 扩展出站协议。</p>
+      <div class="links show-en" lang="en">
         <a href="clash/en/config/outbounds/plugin/">Use</a>
         <a href="clash/en/development/wasm-plugins/">Develop</a>
         <a href="https://github.com/oxi-proxy/plugins">GitHub</a>
       </div>
-      <div class="links" lang="zh">
+      <div class="links show-zh" lang="zh">
         <a href="clash/zh/config/outbounds/plugin/">使用</a>
         <a href="clash/zh/development/wasm-plugins/">开发</a>
         <a href="https://github.com/oxi-proxy/plugins">GitHub</a>
@@ -167,13 +173,13 @@
     </section>
   </div>
 
-  <nav class="links shortcuts" lang="en" aria-label="Popular pages">
+  <nav class="links shortcuts show-en" lang="en" aria-label="Popular pages">
     <a href="clash/en/config/">Configuration</a>
     <a href="clash/en/guides/compatibility/">Migrate from Mihomo</a>
     <a href="clash/en/reference/api/">REST API</a>
     <a href="clash/en/guides/mcp/">MCP &amp; AI assistant</a>
   </nav>
-  <nav class="links shortcuts" lang="zh" aria-label="常用页面">
+  <nav class="links shortcuts show-zh" lang="zh" aria-label="常用页面">
     <a href="clash/zh/config/">配置参考</a>
     <a href="clash/zh/guides/compatibility/">从 Mihomo 迁移</a>
     <a href="clash/zh/reference/api/">REST API</a>
@@ -189,7 +195,7 @@
 <script>
   document.querySelector(".lang-switch").addEventListener("click", function () {
     var root = document.documentElement;
-    root.lang = root.lang === "zh" ? "en" : "zh";
+    root.lang = root.classList.toggle("zh") ? "zh" : "en";
   });
 </script>
 </body>
