@@ -2,6 +2,8 @@
 
 以用户态节点直接接入 Tailscale Tailnet 或自建 Headscale 控制平面。
 
+完整用法见[用 Tailscale 访问家里内网](../../guides/home-network.md)。
+
 - **编译特性**：`tailscale`（默认 `standard` 构建已启用）。
 - **UDP**：始终支持。
 - **`connect-via`**：不支持（不使用 `CommonConfigOptions`）。

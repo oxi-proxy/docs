@@ -1,11 +1,12 @@
 # Guides
 
-This section provides scenario-oriented guides for migrating to ClashRS, hardening deployments, setting up transparent proxying or multi-user servers, and integrating AI assistants.
+This section provides scenario-oriented guides for reaching your home network, migrating to ClashRS, hardening deployments, setting up transparent proxying or multi-user servers, and integrating AI assistants.
 
 ## Guides Overview
 
 | Guide | What It Covers |
 | --- | --- |
+| [Reach Your Home Network with Tailscale](home-network.md) | A sample configuration with every setting explained; variants for single devices, subnet routers, home DNS, several sites, and existing proxies |
 | [Mihomo Compatibility & Migration](compatibility.md) | `--compatibility` / `CLASH_RS_COMPATIBILITY_MODE`, GeoData defaults, isolated `clash-rs-cache.db`, IPC aliases, and the Mihomo migration checklist |
 | [Security Model & Safe Paths](security.md) | `SafePaths` filesystem confinement (`SAFE_PATHS`, symlink rules), external controller exposure & CORS/Host guards, inbound `allow-lan` isolation, and MCP OAuth 2.1 boundaries |
 | [Transparent Proxy & Gateway](transparent-proxy.md) | Choosing between TUN, TProxy, and Redir; Linux workstation and LAN gateway blueprints with `routing-mark`, built-in `dns`, `systemd`, and verification checks |

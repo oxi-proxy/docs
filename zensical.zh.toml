@@ -61,6 +61,7 @@ nav = [
   ] },
   { "指南" = [
     "guides/index.md",
+    { "用 Tailscale 访问家里内网" = "guides/home-network.md" },
     { "Mihomo 兼容与迁移" = "guides/compatibility.md" },
     { "安全模型与安全路径" = "guides/security.md" },
     { "透明代理与网关部署" = "guides/transparent-proxy.md" },

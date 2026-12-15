@@ -61,6 +61,7 @@ nav = [
   ] },
   { "Guides" = [
     "guides/index.md",
+    { "Home network with Tailscale" = "guides/home-network.md" },
     { "Mihomo compatibility & migration" = "guides/compatibility.md" },
     { "Security model & safe paths" = "guides/security.md" },
     { "Transparent proxy & gateway" = "guides/transparent-proxy.md" },

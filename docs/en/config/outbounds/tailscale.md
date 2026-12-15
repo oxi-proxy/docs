@@ -2,6 +2,8 @@
 
 Integrates directly into a Tailscale tailnet or self-hosted Headscale coordination server as a userspace node.
 
+For a complete setup, see [Reach Your Home Network with Tailscale](../../guides/home-network.md).
+
 - **Feature**: `tailscale` (enabled in `standard` / default builds).
 - **UDP**: Always enabled.
 - **`connect-via`**: Not supported (does not use `CommonConfigOptions`).
