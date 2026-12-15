@@ -38,6 +38,8 @@ This guide uses the example values below. Replace them with your own:
 Generate an **auth key** on the [Keys page](https://login.tailscale.com/admin/settings/keys) of the Tailscale admin console:
 
 - Turn on **Reusable**. The configuration below registers again on every start, and a one-time key works only once.
+- You can leave **Ephemeral** off. The configuration below already registers a temporary device.
+- If your Tailscale network uses device approval, also turn on **Pre-approved**. Otherwise you have to approve the device in the console after every start.
 - A key lasts 90 days at most. Replace it when it expires.
 
 !!! danger "Treat the auth key like a password"
@@ -52,6 +54,8 @@ echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf
 sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
 sudo tailscale up --advertise-routes=192.168.50.0/24
 ```
+
+If the device already uses Tailscale, replace the last line with `sudo tailscale set --advertise-routes=192.168.50.0/24`, which keeps its other settings.
 
 Then find the device on the **Machines** page of the admin console, open **Edit route settings**, and select the subnet. The route does not work until you approve it there. For other systems, see the [Tailscale documentation](https://tailscale.com/kb/1019/subnets).
 
@@ -110,7 +114,7 @@ rules:
 | `hostname` | The device name shown in the Tailscale admin console. |
 | `ephemeral: true` | Registers a temporary device that disappears from the console some time after it goes offline. Several devices can share this configuration, but the Tailscale IP address may change on each start. |
 
-To keep a fixed identity, replace `ephemeral` with `state-dir: tailscale-state`, which stores the identity in that directory. **Each device then needs its own directory.** Do not sync it through cloud storage, or several devices will compete for the same identity.
+To keep a fixed identity, replace `ephemeral` with `state-dir: tailscale-state`, which stores the identity in that directory. **Each device then needs its own directory.** Do not sync it through cloud storage, or several devices will compete for the same identity. Use an auth key with **Ephemeral** off as well, or the device is still removed when it goes offline.
 
 ### `dns`: resolve home names { #explained-dns }
 
@@ -132,7 +136,7 @@ Rules are checked from top to bottom and the first match wins, so keep the home 
 | `DOMAIN-SUFFIX,ts.net,home` | Tailscale MagicDNS names, such as `nas.your-tailnet.ts.net`. |
 | `IP-CIDR,192.168.50.0/24,home,no-resolve` | Home devices opened by IP address. |
 | `IP-CIDR,100.64.0.0/10,home,no-resolve` | IPv4 addresses of devices that run Tailscale. Every Tailscale network uses this range, so leave it as it is. |
-| `IP-CIDR6,fd7a:115c:a1e0::/48,home,no-resolve` | The same for IPv6. Leave it as it is. |
+| `IP-CIDR6,fd7a:115c:a1e0::/48,home,no-resolve` | The same for IPv6. Leave it as it is. It is optional if you only use IPv4, so the examples below leave it out. In TUN mode it also needs a top-level `ipv6: true`. |
 | `MATCH,DIRECT` | Everything else is direct. |
 
 With `no-resolve`, a rule only checks destinations that are already IP addresses. ClashRS does not resolve every name just to test the rule, which avoids extra DNS queries.
@@ -185,12 +189,14 @@ If the DNS server runs Tailscale itself, you can also use its `100.x.x.x` addres
 
 ### Case 4: you have several places { #multiple-sites }
 
-Put a subnet router in each place and advertise the subnet of that place. ClashRS still needs only one `home` proxy, because Tailscale picks the subnet router by destination IP address:
+Put a subnet router in each place and advertise the subnet of that place. ClashRS still needs only one `home` proxy, because Tailscale picks the subnet router by destination IP address. In the rules from case 2, write one subnet rule for each place:
 
 ```yaml
 rules:
+  - DOMAIN-SUFFIX,ts.net,home
   - IP-CIDR,192.168.50.0/24,home,no-resolve   # Your home
   - IP-CIDR,192.168.60.0/24,home,no-resolve   # Your parents' home
+  - IP-CIDR,100.64.0.0/10,home,no-resolve
   - MATCH,DIRECT
 ```
 
@@ -212,7 +218,12 @@ rules:
   - MATCH,PROXY
 ```
 
-Many configurations send private addresses direct with a rule such as `IP-CIDR,192.168.0.0/16,DIRECT` or `GEOIP,LAN,DIRECT`. The home rules must come before it, or they never match.
+Also check these parts of your existing configuration:
+
+- **Rules for private addresses**: many configurations have `IP-CIDR,192.168.0.0/16,DIRECT` or `GEOIP,PRIVATE,DIRECT`. The home rules must come before them, or they never match.
+- **DNS**: if you use home names, add `nameserver-policy` (or `hosts`) to your configuration too. With TUN, `enhanced-mode` must be `fake-ip`, and `fake-ip-filter` must not contain `*.ts.net`.
+- **Subnets excluded from TUN**: if `tun.route-exclude-address` has a range that covers your home subnet, such as `192.168.0.0/16`, the traffic never enters ClashRS and no rule can match it. Remove the range, or use ranges that leave out your home subnet.
+- **Tailscale's own traffic**: with TUN, Tailscale's connections to its servers also go through your rules, and `MATCH,PROXY` may send them to a proxy. To keep them direct, add `DOMAIN-SUFFIX,tailscale.com,DIRECT` before `MATCH`. Devices connect to each other over UDP, so a proxy without UDP support makes them fall back to the slower relays.
 
 ### Use your own Headscale server { #headscale }
 
@@ -222,13 +233,15 @@ Add the address of your control server to the `home` proxy, and use a key genera
     control-url: "https://headscale.example.com"
 ```
 
+The domain and IP address in `control-url` must not match a rule that uses `home`. Otherwise ClashRS would need Headscale to reach Headscale, and it never connects.
+
 If MagicDNS on your Headscale server does not use the `ts.net` suffix, use `100.x.x.x` addresses or your home DNS server instead.
 
 ## Use it on different devices { #clients }
 
 | Device | How to use it |
 | --- | --- |
-| Phone or tablet | Import the configuration into a client that uses the ClashRS core, and switch the client to **rule mode**. The mode chosen in the client may override `mode` in the file. The core in the client must include Tailscale support. |
+| Phone or tablet | Import the configuration into a client that uses the ClashRS core, and switch the client to **rule mode**. The mode chosen in the client may override `mode` in the file. The core in the client must include Tailscale support, as in [ChocLite](https://apps.apple.com/app/id6467517938) on iOS. Without it, the import fails. tailscale-rs officially supports only desktop systems for now, so reconnect if it stops working after the phone changes networks. |
 | Computer, only some apps need your home | Run `clash-rs -c config.yaml` and set the browser or system proxy to `127.0.0.1:7890`. |
 | Computer, every app needs your home | Turn on [TUN](../config/tun.md), so programs that ignore the system proxy also work, such as SSH and file sharing. This needs administrator rights. |
 
@@ -241,6 +254,9 @@ tun:
   dns-hijack:
     - any:53
 ```
+
+!!! note "Set the DNS server yourself on macOS"
+    ClashRS does not change the system DNS on macOS. If it is the LAN address of your router, queries do not pass through TUN, and neither home names nor `*.ts.net` names resolve. Change the system DNS to a public address such as `1.1.1.1`. Queries then enter TUN and ClashRS answers them.
 
 ## Use it on different networks { #networks }
 
@@ -260,6 +276,8 @@ The Tailscale outbound **starts on demand**. ClashRS does not log in when it sta
     curl -H "Authorization: Bearer YOUR_SECRET" http://127.0.0.1:9090/proxies/home
     ```
 
+The first request only starts the status check and may return `connecting`. Send it again after a few seconds.
+
 | `status.state` | Meaning | What to do |
 | --- | --- | --- |
 | `idle` | No traffic has used `home` yet | Check that rule mode is on and that the subnet and domain in the rules are correct |
@@ -277,7 +295,7 @@ The Tailscale outbound **starts on demand**. ClashRS does not log in when it sta
 :   Check the domain suffix in `nameserver-policy`, the `#home` at the end, and whether the DNS server is inside a subnet that the subnet router advertises.
 
 **The log has no `matched` lines**
-:   Rule mode is off. Switch to it in your client.
+:   Check that the client is in rule mode, that `log-level` is `info` (`warning` hides these lines), and that the app really uses the `127.0.0.1:7890` proxy or TUN.
 
 **It worked for a while and then stopped**
 :   The auth key has probably expired. Create a new one and replace `auth-key`.
