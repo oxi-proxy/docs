@@ -38,7 +38,7 @@ cargo +nightly -Zscript tests/check_site.rs
 uv run python -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-打开 <http://127.0.0.1:8000/clash/> 即可访问语言选择入口，两套站点分别位于 `/clash/en/` 与 `/clash/zh/`。
+打开 <http://127.0.0.1:8000/> 查看站点首页，<http://127.0.0.1:8000/clash/> 为语言选择入口，两套站点分别位于 `/clash/en/` 与 `/clash/zh/`。
 
 `tests/check_site.rs` 会自动验证：
 
