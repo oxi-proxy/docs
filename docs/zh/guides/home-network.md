@@ -166,6 +166,17 @@ rules:
 
 没有内网 DNS 时，同样删掉 `nameserver-policy`，直接用 `192.168.50.10` 这样的 IP 访问。
 
+不想记 IP，可以在配置顶层用 `hosts` 给设备起名字，并在 `rules` 最前面加上 `DOMAIN-SUFFIX,home.arpa,home`：
+
+```yaml
+hosts:
+  nas.home.arpa: 192.168.50.10
+  printer.home.arpa: 192.168.50.11
+```
+
+!!! note "版本要求"
+    Tailscale 出站从 v0.12.2 起才会使用 `hosts` 里的地址，旧版本会提示找不到域名。
+
 ### 情况三：家里有自己的 DNS { #home-dns }
 
 如果你用 AdGuard Home、Pi-hole、dnsmasq 或路由器给设备设置了域名，直接用上面的[完整示例](#full-example)。DNS 服务器要在子网路由器通告的网段内，否则查询到不了它。

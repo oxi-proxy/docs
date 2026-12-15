@@ -166,6 +166,17 @@ rules:
 
 If you have no home DNS server, remove `nameserver-policy` here too and use IP addresses such as `192.168.50.10`.
 
+To use names instead, list your devices under a top-level `hosts` and add `DOMAIN-SUFFIX,home.arpa,home` at the top of `rules`:
+
+```yaml
+hosts:
+  nas.home.arpa: 192.168.50.10
+  printer.home.arpa: 192.168.50.11
+```
+
+!!! note "Version requirement"
+    The Tailscale outbound uses the addresses in `hosts` from v0.12.2 on. Older versions report that the name has no record.
+
 ### Case 3: you have a home DNS server { #home-dns }
 
 If AdGuard Home, Pi-hole, dnsmasq, or your router gives names to your devices, use the [full example](#full-example) as it is. The DNS server must be inside a subnet that the subnet router advertises, or queries cannot reach it.
