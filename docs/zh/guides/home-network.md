@@ -38,6 +38,8 @@ ClashRS 内置 [Tailscale 出站](../config/outbounds/tailscale.md)：访问家�
 在 Tailscale 管理后台的 [Keys 页面](https://login.tailscale.com/admin/settings/keys)生成一个 **auth key**：
 
 - 打开 **Reusable**（可重复使用）。下面的配置每次启动都会重新注册，一次性密钥只能用一次。
+- **Ephemeral**（临时）可以不开，下面的配置已经指定注册为临时设备。
+- 如果你的 Tailscale 网络开启了设备审批（Device Approval），还要打开 **Pre-approved**，否则每次启动都要到后台批准。
 - 有效期最长 90 天，到期后要换新密钥。
 
 !!! danger "授权密钥等同于密码"
@@ -52,6 +54,8 @@ echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf
 sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
 sudo tailscale up --advertise-routes=192.168.50.0/24
 ```
+
+如果这台设备已经在用 Tailscale，把最后一行换成 `sudo tailscale set --advertise-routes=192.168.50.0/24`，这样不会影响原有设置。
 
 然后在管理后台的 **Machines** 页面找到这台设备，在 **Edit route settings** 里勾选这个网段。只运行命令、不在后台批准，路由不会生效。其他系统见 [Tailscale 官方文档](https://tailscale.com/kb/1019/subnets)。
 
@@ -110,7 +114,7 @@ rules:
 | `hostname` | 这台设备在 Tailscale 后台显示的名字。 |
 | `ephemeral: true` | 注册为临时设备，离线一段时间后自动从后台消失。多台设备可以共用这份配置，代价是每次启动的 Tailscale IP 可能不同。 |
 
-想让设备保持固定身份，可以去掉 `ephemeral`，改用 `state-dir: tailscale-state`，身份会保存在这个目录里。此时**每台设备要有自己的目录**，不要通过网盘同步，否则多台设备会抢用同一个身份。
+想让设备保持固定身份，可以去掉 `ephemeral`，改用 `state-dir: tailscale-state`，身份会保存在这个目录里。此时**每台设备要有自己的目录**，不要通过网盘同步，否则多台设备会抢用同一个身份。授权密钥也要用没有开启 **Ephemeral** 的，否则设备离线后仍会被移除。
 
 ### `dns`：解析内网域名 { #explained-dns }
 
@@ -132,7 +136,7 @@ rules:
 | `DOMAIN-SUFFIX,ts.net,home` | Tailscale 的 MagicDNS 域名，例如 `nas.your-tailnet.ts.net`。 |
 | `IP-CIDR,192.168.50.0/24,home,no-resolve` | 直接用 IP 访问家里设备。 |
 | `IP-CIDR,100.64.0.0/10,home,no-resolve` | 装了 Tailscale 的设备的 IPv4 地址，所有 Tailscale 网络都用这个范围，不用改。 |
-| `IP-CIDR6,fd7a:115c:a1e0::/48,home,no-resolve` | 同上，IPv6 地址，也不用改。 |
+| `IP-CIDR6,fd7a:115c:a1e0::/48,home,no-resolve` | 同上，IPv6 地址，也不用改。只用 IPv4 时可以省略，下文的例子就没有写；在 TUN 模式下使用还需要顶层设置 `ipv6: true`。 |
 | `MATCH,DIRECT` | 其余流量全部直连。 |
 
 `no-resolve` 表示这条规则只看本来就是 IP 的目标，不为了匹配它去解析每个域名，可以省掉多余的 DNS 查询。
@@ -185,12 +189,14 @@ DNS 服务器自己装了 Tailscale 时，也可以填它的 `100.x.x.x` 地址�
 
 ### 情况四：有多个地点 { #multiple-sites }
 
-每个地点各放一台子网路由器，通告各自的网段。ClashRS 里仍然只需要一个 `home` 节点，Tailscale 会按目标 IP 选择对应的子网路由器：
+每个地点各放一台子网路由器，通告各自的网段。ClashRS 里仍然只需要一个 `home` 节点，Tailscale 会按目标 IP 选择对应的子网路由器。在情况二的规则里，为每个地点各写一条网段规则：
 
 ```yaml
 rules:
+  - DOMAIN-SUFFIX,ts.net,home
   - IP-CIDR,192.168.50.0/24,home,no-resolve   # 自己家
   - IP-CIDR,192.168.60.0/24,home,no-resolve   # 父母家
+  - IP-CIDR,100.64.0.0/10,home,no-resolve
   - MATCH,DIRECT
 ```
 
@@ -212,7 +218,12 @@ rules:
   - MATCH,PROXY
 ```
 
-很多配置带有 `IP-CIDR,192.168.0.0/16,DIRECT` 或 `GEOIP,LAN,DIRECT` 这类「局域网直连」规则。家里的规则必须排在它们前面，否则永远轮不到。
+还要检查现有配置里的这几处：
+
+- **局域网直连规则**：很多配置带有 `IP-CIDR,192.168.0.0/16,DIRECT` 或 `GEOIP,PRIVATE,DIRECT`。家里的规则必须排在它们前面，否则永远轮不到。
+- **DNS**：使用内网域名时，把 `nameserver-policy`（或 `hosts`）也合并到现有配置里。使用 TUN 时，`enhanced-mode` 要设为 `fake-ip`，并且 `fake-ip-filter` 不能包含 `*.ts.net`。
+- **TUN 排除网段**：如果 `tun.route-exclude-address` 包含 `192.168.0.0/16` 这类覆盖家里网段的范围，流量根本不会进入 ClashRS，规则写得再对也没用。请把它去掉，或改成不包含家里网段的范围。
+- **Tailscale 自身的流量**：使用 TUN 时，Tailscale 连接服务器的流量也会经过你的规则，可能被 `MATCH,PROXY` 送进代理。想让它直连，在 `MATCH` 前加上 `DOMAIN-SUFFIX,tailscale.com,DIRECT`。设备之间的直连使用 UDP，代理节点不支持 UDP 时会退回较慢的中继。
 
 ### 使用自建的 Headscale { #headscale }
 
@@ -222,13 +233,15 @@ rules:
     control-url: "https://headscale.example.com"
 ```
 
+`control-url` 的域名和 IP 不能命中走 `home` 的规则，否则连接 Headscale 本身就要先连上 Headscale，永远连不通。
+
 如果 Headscale 的 MagicDNS 不使用 `ts.net` 后缀，请改用 `100.x.x.x` 地址或内网 DNS。
 
 ## 在不同设备上使用 { #clients }
 
 | 设备 | 怎么用 |
 | --- | --- |
-| 手机、平板 | 把配置导入使用 ClashRS 内核的客户端，并把客户端切到**规则模式**。客户端里选的模式可能会覆盖配置文件中的 `mode`。客户端的内核需要包含 Tailscale 支持。 |
+| 手机、平板 | 把配置导入使用 ClashRS 内核的客户端，并把客户端切到**规则模式**。客户端里选的模式可能会覆盖配置文件中的 `mode`。客户端的内核需要包含 Tailscale 支持，例如 iOS 上的 [ChocLite](https://apps.apple.com/app/id6467517938)；不包含时导入会报错。tailscale-rs 官方目前只支持桌面系统，手机上切换网络后如果连不上，重连一次。 |
 | 电脑，只有部分应用要访问家里 | 运行 `clash-rs -c config.yaml`，再把浏览器或系统代理设为 `127.0.0.1:7890`。 |
 | 电脑，所有应用都要能访问 | 启用 [TUN](../config/tun.md)，SSH、文件共享等不读取系统代理的程序也能用。需要管理员权限。 |
 
@@ -241,6 +254,9 @@ tun:
   dns-hijack:
     - any:53
 ```
+
+!!! note "macOS 需要手动设置 DNS"
+    ClashRS 在 macOS 上不会修改系统 DNS。如果系统 DNS 是路由器的局域网地址，查询不会经过 TUN，内网域名和 `*.ts.net` 都解析不了。请把系统 DNS 改成一个公网地址，例如 `1.1.1.1`，查询就会进入 TUN 并由 ClashRS 处理。
 
 ## 在不同网络下使用 { #networks }
 
@@ -260,6 +276,8 @@ Tailscale 出站是**按需启动**的：ClashRS 启动时不会登录，等第�
     curl -H "Authorization: Bearer YOUR_SECRET" http://127.0.0.1:9090/proxies/home
     ```
 
+第一次查询只会触发状态检查，可能返回 `connecting`，过几秒再查一次。
+
 | `status.state` | 含义 | 怎么办 |
 | --- | --- | --- |
 | `idle` | 还没有流量走 `home` | 检查是不是规则模式，以及规则里的网段、域名是否正确 |
@@ -277,7 +295,7 @@ Tailscale 出站是**按需启动**的：ClashRS 启动时不会登录，等第�
 :   检查 `nameserver-policy` 的域名后缀是否正确、末尾有没有 `#home`，以及 DNS 服务器是否在子网路由器通告的网段内。
 
 **日志里没有 `matched`**
-:   当前不是规则模式，到客户端里切换。
+:   依次检查：客户端是不是规则模式；`log-level` 是不是 `info`，设为 `warning` 时不会显示；应用有没有真正使用 `127.0.0.1:7890` 代理或 TUN。
 
 **用了一段时间后突然连不上**
 :   多半是授权密钥过期了，生成新的并替换 `auth-key`。
