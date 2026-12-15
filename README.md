@@ -14,10 +14,10 @@
 | --- | --- |
 | `docs/en/`、`docs/zh/` | 英文与简体中文 Markdown 文档源码，两边保持相同相对路径 |
 | `shared/full-example.md` | 双语复用的完整配置示例片段，由 `config/full.md` 通过 snippets 引入 |
-| `landing/index.html` | `/clash/` 根入口的语言选择页 |
+| `landing/` | 手写静态页，按相同路径复制到 `site/`：站点首页（`index.html`）、`404.html`、`/clash/` 语言选择页（`clash/index.html`）与共享样式 |
 | `overrides/` | Zensical 主题覆写（`main.html` 实现当前页跨语言切换）与站点图标（`assets/images/clashrs.png`） |
 | `zensical.toml`、`zensical.zh.toml` | 英文与简体中文站点配置及导航菜单 |
-| `build_site.rs` | Cargo script：通过 `uvx` 以 `--clean --strict` 构建双语站点并复制入口页到 `site/clash/` |
+| `build_site.rs` | Cargo script：通过 `uvx` 以 `--clean --strict` 构建双语站点并将 `landing/` 复制到 `site/` |
 | `tests/check_site.rs` | Cargo script：校验生成站点中的站内链接、搜索索引、语言声明与 `hreflang` 映射 |
 | `.github/workflows/` | GitHub Pages 构建部署（`deploy.yml`）与 PR 提交邮箱检查（`email-check.yml`） |
 
