@@ -4,6 +4,8 @@ ClashRS 支持将自定义出站代理协议实现为 **WebAssembly Component**�
 
 关于终端用户的 YAML 配置方式（`--features plugin`、顶层 `plugins:`、`proxies:` 字段以及 `dialer-proxy` / `relay` 用法），请参阅 [WebAssembly 出站插件](../config/outbounds/plugin.md)。
 
+完整可用的插件示例见 [oxi-proxy/plugins](https://github.com/oxi-proxy/plugins)：其中用 Rust 和 Python 分别实现了 Trojan 协议，并附有与内置 `trojan` 的性能对比。
+
 ## WIT 接口规范（`oxi-proxy:plugin@0.1.0`） { #wit-interface }
 
 插件实现 `package oxi-proxy:plugin@0.1.0;`（`world plugin { import host; export outbound; }`），完整接口定义位于 `clash-lib/src/proxy/plugin/wit/plugin.wit`：
@@ -100,7 +102,7 @@ world plugin {
 | `dialer.connect-tcp` | `async func(addr, tx) -> result<stream<u8>, string>` | 向 `addr` 建立 TCP 流（`host` 最长 `255 B`）；写入 `tx` 的字节发往上游，返回的流输出收到的字节。 |
 | `dialer.connect-tls` | `async func(addr, tls, tx) -> result<stream<u8>, string>` | 建立 TCP 并由宿主 `TlsClient` 握手；`tls.sni` 默认 `addr.host`，支持 `skip-cert-verify` 与 `alpn`（见[资源限制](#resource-limits)）。 |
 | `dialer.bind-udp` | `async func(remote, tx) -> result<stream<packet>, string>` | 绑定面向 `remote` 的 UDP 套接字；`tx` 包发往 `packet.addr`，返回流输出回复（`addr` 为发送方），结束 `tx` 即关闭。 |
-| `dialer.resolve` | `async func(host) -> result<list<string>, string>` | 通过 ClashRS 内核 DNS（`resolve_all`）解析 `host` 并返回 IP 字面量列表。 |
+| `dialer.resolve` | `async func(host) -> result<list<string>, string>` | 通过 ClashRS 的 DNS 解析 `host` 并返回 IP 字面量列表。配置了 [`proxy-server-nameserver`](../config/dns.md) 时使用它，否则使用常规解析器。 |
 
 !!! warning "配置 `dialer-proxy` / `connect-via` 时会拒绝 `dialer.resolve`"
     当代理节点配置了 `dialer-proxy`（或 `connect-via`）时，调用 `dialer.resolve(host)` 会直接返回错误（`resolve is unavailable with a dialer-proxy: pass the host name to connect-* instead`），以防插件导致本地 DNS 泄漏。经前置代理链式拨号时，请将域名直接传给 `connect-tcp`、`connect-tls` 或 `bind-udp`，不要先做本地解析。
@@ -239,3 +241,7 @@ ClashRS 在 `clash-lib/tests/plugins/direct/` 提供了官方参考插件，演�
 4. **在 ClashRS 中加载**：
 
     将生成的 `target/wasm32-wasip2/release/<crate>.wasm` 放入 ClashRS 工作目录，并按 [WebAssembly 出站插件](../config/outbounds/plugin.md) 中的说明在顶层 `plugins:` 下注册。
+
+## 使用 Python 编写插件 { #building-in-python }
+
+Python 插件使用 `componentize-py` 0.26 或更高版本构建，生成的 `.wasm` 内含 CPython 解释器，因此比 Rust 插件体积更大、速度更慢、内存占用更高；供多人使用的插件建议用 Rust 编写。构建步骤与完整示例见 [Python 插件指南](https://github.com/oxi-proxy/plugins/tree/main/python)。
