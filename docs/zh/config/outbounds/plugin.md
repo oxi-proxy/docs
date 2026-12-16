@@ -11,7 +11,7 @@ cargo build --locked --release -p clash-rs --features plugin
 ```
 
 !!! tip "编写自定义 `.wasm` 插件"
-    本页仅介绍 YAML 配置项。如需开发自定义 WebAssembly 出站插件——包含 `oxi-proxy:plugin@0.1.0` WIT 接口契约、沙箱边界、运行时生命周期与资源限制——请参阅 [WebAssembly 插件开发](../../development/wasm-plugins.md)。
+    本页仅介绍 YAML 配置项。如需开发自定义 WebAssembly 出站插件——包含 `oxi-proxy:plugin@0.1.0` WIT 接口契约、沙箱边界、运行时生命周期与资源限制——请参阅 [WebAssembly 插件开发](../../development/wasm-plugins.md)。示例插件见 [oxi-proxy/plugins](https://github.com/oxi-proxy/plugins)。
 
 ## 顶层 `plugins:` 映射 { #top-level-plugins }
 

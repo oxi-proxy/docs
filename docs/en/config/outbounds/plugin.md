@@ -11,7 +11,7 @@ cargo build --locked --release -p clash-rs --features plugin
 ```
 
 !!! tip "Building Custom `.wasm` Plugins"
-    This page covers YAML configuration only. To implement your own WebAssembly outbound plugin—including the `oxi-proxy:plugin@0.1.0` WIT contract, sandbox rules, runtime lifecycle, and resource limits—see [WebAssembly Plugin Development](../../development/wasm-plugins.md).
+    This page covers YAML configuration only. To implement your own WebAssembly outbound plugin—including the `oxi-proxy:plugin@0.1.0` WIT contract, sandbox rules, runtime lifecycle, and resource limits—see [WebAssembly Plugin Development](../../development/wasm-plugins.md). Example plugins are in [oxi-proxy/plugins](https://github.com/oxi-proxy/plugins).
 
 ## Top-Level `plugins:` Map { #top-level-plugins }
 

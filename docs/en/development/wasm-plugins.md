@@ -4,6 +4,8 @@ ClashRS lets you implement custom outbound proxy protocols as **WebAssembly Comp
 
 For end-user YAML configuration (`--features plugin`, top-level `plugins:`, `proxies:` fields, and `dialer-proxy` / `relay` settings), see [WebAssembly Outbound Plugins](../config/outbounds/plugin.md).
 
+For complete, working plugins, see [oxi-proxy/plugins](https://github.com/oxi-proxy/plugins): it implements the Trojan protocol in both Rust and Python, with a performance comparison against built-in `trojan`.
+
 ## WIT Interface Specification (`oxi-proxy:plugin@0.1.0`) { #wit-interface }
 
 Plugins target `package oxi-proxy:plugin@0.1.0;` (`world plugin { import host; export outbound; }`), defined in `clash-lib/src/proxy/plugin/wit/plugin.wit`:
@@ -100,7 +102,7 @@ Every plugin instance runs with an **empty `WasiCtx`** (`WasiCtx::builder().buil
 | `dialer.connect-tcp` | `async func(addr, tx) -> result<stream<u8>, string>` | Dials a TCP stream to `addr` (`host` max `255 B`). Bytes written to `tx` are sent upstream; the returned stream yields received bytes. |
 | `dialer.connect-tls` | `async func(addr, tls, tx) -> result<stream<u8>, string>` | Dials TCP and performs TLS via host `TlsClient`. `tls.sni` defaults to `addr.host`; supports `skip-cert-verify` and `alpn` (see [Resource Limits](#resource-limits)). |
 | `dialer.bind-udp` | `async func(remote, tx) -> result<stream<packet>, string>` | Binds a UDP socket for `remote`. Sends `tx` packets to `packet.addr`; returned stream yields replies (`addr` = sender). Ending `tx` closes the socket. |
-| `dialer.resolve` | `async func(host) -> result<list<string>, string>` | Resolves `host` through ClashRS's core DNS resolver (`resolve_all`) and returns IP literal strings. |
+| `dialer.resolve` | `async func(host) -> result<list<string>, string>` | Resolves `host` through ClashRS's DNS and returns IP literal strings. Uses [`proxy-server-nameserver`](../config/dns.md) when configured, otherwise the regular resolver. |
 
 !!! warning "`dialer.resolve` Is Refused Under `dialer-proxy` / `connect-via`"
     When the proxy entry configures `dialer-proxy` (or `connect-via`), `dialer.resolve(host)` immediately returns an error (`resolve is unavailable with a dialer-proxy: pass the host name to connect-* instead`) so the plugin cannot cause local DNS leaks. Pass domain names directly to `connect-tcp`, `connect-tls`, or `bind-udp` instead of pre-resolving them when chaining through an upstream proxy.
@@ -239,3 +241,7 @@ ClashRS includes a reference plugin at `clash-lib/tests/plugins/direct/` demonst
 4. **Load in ClashRS**:
 
     Copy `target/wasm32-wasip2/release/<crate>.wasm` into your ClashRS working directory and register it under top-level `plugins:` as documented in [WebAssembly Outbound Plugins](../config/outbounds/plugin.md).
+
+## Building a Plugin in Python { #building-in-python }
+
+Python plugins are built with `componentize-py` 0.26 or newer, which bundles a CPython interpreter into the `.wasm` file. This makes them larger, slower, and more memory-hungry than Rust plugins, so prefer Rust for plugins meant for wide use. Follow the [Python plugin guide](https://github.com/oxi-proxy/plugins/tree/main/python) for build steps and a worked example.
