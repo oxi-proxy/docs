@@ -8,6 +8,13 @@ ClashRS can be driven by desktop GUI launchers, mobile apps built on [`clash-ffi
 
 [Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) supports ClashRS directly as a selectable proxy core on Windows, macOS, and Linux.
 
+### Clash Macaron { #clash-macaron }
+
+[Clash Macaron](https://github.com/nix18/clash-macaron) is an open-source (GPL-3.0) pure-Rust desktop client for Windows, macOS, and Linux with built-in ClashRS support.
+
+- Supports switching between official [`oxi-proxy/clash-rs`](https://github.com/oxi-proxy/clash-rs) releases and the tracking fork [`nix18/clash-rs`](https://github.com/nix18/clash-rs) in Settings, with SHA-256 verified core updates and automatic `--compatibility` runtime adaptation.
+- Provides native system tray, floating traffic capsule, desktop widgets, visual TUN private-CIDR / intranet DNS policy configuration, and Mihomo / Clash Party profile compatibility.
+
 ### Clash Verge Rev (Compatible Fork) { #clash-verge-rev }
 
 Upstream Clash Verge Rev does not natively support ClashRS yet. To use ClashRS with Clash Verge Rev, download the fork that includes ClashRS compatibility patches: [`Itsusinn/clash-verge-rev`](https://github.com/Itsusinn/clash-verge-rev/releases).

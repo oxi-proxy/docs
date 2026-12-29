@@ -8,6 +8,13 @@ ClashRS 既可以配合桌面图形客户端与基于 [`clash-ffi`](../developme
 
 [Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) 在 Windows、macOS 与 Linux 上均直接支持切换使用 ClashRS 内核。
 
+### Clash Macaron { #clash-macaron }
+
+[Clash Macaron](https://github.com/nix18/clash-macaron) 是一款开源（GPL-3.0）的纯 Rust 桌面客户端，支持 Windows、macOS 与 Linux，并内置 ClashRS 内核支持。
+
+- 支持在设置中切换官方 [`oxi-proxy/clash-rs`](https://github.com/oxi-proxy/clash-rs) 与追踪分支 [`nix18/clash-rs`](https://github.com/nix18/clash-rs) 发布源，提供 SHA-256 校验的内核更新及自动 `--compatibility` 运行时配置适配。
+- 提供原生系统托盘、悬浮流量胶囊、桌面小组件、可视化 TUN 私网网段与内网 DNS 策略配置，并兼容现有 Mihomo / Clash Party 配置文件。
+
 ### Clash Verge Rev（兼容适配分支） { #clash-verge-rev }
 
 上游 Clash Verge Rev 尚未原生支持 ClashRS 内核；如需在 Clash Verge Rev 中使用 ClashRS，请使用包含 ClashRS 兼容修改的分支版本：[`Itsusinn/clash-verge-rev`](https://github.com/Itsusinn/clash-verge-rev/releases)。
