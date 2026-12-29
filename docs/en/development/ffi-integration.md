@@ -148,7 +148,7 @@ See [TUN Transparent Proxy](../config/tun.md) for full `tun:` field semantics.
     - Cross-compile `clash-ffi` as `cdylib` (`libclashrs.so`) or `staticlib` (`libclashrs.a`) for Android NDK targets (such as `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`) and call the C ABI through a thin JNI or C/C++ wrapper.
     - Obtain the TUN descriptor from Android's `VpnService.Builder.establish()` (`detachFd()` or duplicated fd) and pass it via `tun.device-id: "fd://<N>"`, or use Linux/Android `tproxy` where root is available.
     - Prevent routing loops by excluding your app package in `VpnService.Builder.addDisallowedApplication(...)` (or protecting/marking outbound sockets).
-    - Reference proof-of-concept client: [clash-android](https://github.com/rust-proxy/clash-android).
+    - Reference client: [Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`, a cross-platform ClashRS client for Android, Windows, macOS, and Linux).
 
 === "OpenHarmony (`ohos`)"
 

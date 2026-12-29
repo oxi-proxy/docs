@@ -4,16 +4,16 @@ ClashRS 既可以配合桌面图形客户端与基于 [`clash-ffi`](../developme
 
 ## 桌面端客户端
 
-### Clash Nyanpasu
-
-[Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) 在 Windows、macOS 与 Linux 上均直接支持切换使用 ClashRS 内核。
-
 ### Clash Macaron { #clash-macaron }
 
 [Clash Macaron](https://github.com/nix18/clash-macaron) 是一款开源（GPL-3.0）的纯 Rust 桌面客户端，支持 Windows、macOS 与 Linux，并内置 ClashRS 内核支持。
 
 - 支持在设置中切换官方 [`oxi-proxy/clash-rs`](https://github.com/oxi-proxy/clash-rs) 与追踪分支 [`nix18/clash-rs`](https://github.com/nix18/clash-rs) 发布源，提供 SHA-256 校验的内核更新及自动 `--compatibility` 运行时配置适配。
 - 提供原生系统托盘、悬浮流量胶囊、桌面小组件、可视化 TUN 私网网段与内网 DNS 策略配置，并兼容现有 Mihomo / Clash Party 配置文件。
+
+### Clash Nyanpasu
+
+[Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) 在 Windows、macOS 与 Linux 上均直接支持切换使用 ClashRS 内核。
 
 ### Clash Verge Rev（兼容适配分支） { #clash-verge-rev }
 
@@ -29,12 +29,28 @@ ClashRS 既可以配合桌面图形客户端与基于 [`clash-ffi`](../developme
 
 [clash-rs-desktop](https://github.com/oxi-proxy/clash-rs-desktop)（ChocLite 桌面版）是一个面向 Windows 与 Linux 的 ClashRS 桌面客户端，目前处于**概念验证（PoC）阶段**，支持系统代理模式与基于后台服务的 TUN 增强模式。
 
-## 移动端客户端
+### Wings { #wings }
 
-| 平台 | 客户端 | 说明 |
-| --- | --- | --- |
-| **Android** | [clash-android](https://github.com/rust-proxy/clash-android) | **概念验证（PoC）阶段**；基于 `clash-ffi`，支持 Android VPN `fd://` TUN 与 TProxy |
-| **iOS / iPadOS** | [ChocLite](https://apps.apple.com/app/id6467517938) | 基于 ClashRS 构建的官方 iOS 客户端（[TestFlight 测试版](https://testflight.apple.com/join/cLy4Ub5C)） |
+[Wings](https://github.com/rust-proxy/Wings)（原 `clash-android`）是一款开源（AGPL-3.0）的 Kotlin Multiplatform 客户端，内置 ClashRS 内核，支持 Windows、macOS 与 Linux（同时支持 [Android](#wings-android)）。
+
+- 提供正式安装包（Windows x64 MSI、macOS Apple Silicon DMG、Linux x64 DEB）以及实验性免 JVM 的 Kotlin/Native 构建。
+- 支持普通代理与基于后台服务的 TUN 模式（Windows `WingsTun`、macOS `launchd`、Linux `systemd`），关闭或重启界面时可保持 TUN 会话不中断。
+- 提供自适应窗口布局、实时网速与流量趋势、活跃连接详情、代理组切换与测速、中英双语界面、界面缩放以及 Material You / Catppuccin 主题。
+
+## Android 客户端
+
+### Wings { #wings-android }
+
+[Wings](https://github.com/rust-proxy/Wings)（原 `clash-android`）支持 Android 7.0 及以上手机与平板（同时支持 [Windows、macOS 与 Linux](#wings)），在 [GitHub Releases](https://github.com/rust-proxy/Wings/releases) 提供 `arm64-v8a`、`armeabi-v7a`、`x86_64` 分包与通用 APK。
+
+- 支持 Android VPN `fd://` TUN 模式以及基于 KernelSU 模块（`wings-tproxy.zip`）的原生 TPROXY（含诊断 WebUI）。
+- 内置 LocalSend 同 Wi-Fi 配置互传，提供自适应横竖屏布局、实时流量与连接监控以及 Material You / Catppuccin 主题。
+
+## iOS 客户端
+
+### ChocLite { #choclite }
+
+[ChocLite](https://apps.apple.com/app/id6467517938) 是基于 ClashRS 构建的官方 iOS 与 iPadOS 客户端（[TestFlight 测试版](https://testflight.apple.com/join/cLy4Ub5C)）。
 
 ## 内置与外置 Web 面板
 

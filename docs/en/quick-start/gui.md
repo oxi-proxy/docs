@@ -4,16 +4,16 @@ ClashRS can be driven by desktop GUI launchers, mobile apps built on [`clash-ffi
 
 ## Desktop Clients
 
-### Clash Nyanpasu
-
-[Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) supports ClashRS directly as a selectable proxy core on Windows, macOS, and Linux.
-
 ### Clash Macaron { #clash-macaron }
 
 [Clash Macaron](https://github.com/nix18/clash-macaron) is an open-source (GPL-3.0) pure-Rust desktop client for Windows, macOS, and Linux with built-in ClashRS support.
 
 - Supports switching between official [`oxi-proxy/clash-rs`](https://github.com/oxi-proxy/clash-rs) releases and the tracking fork [`nix18/clash-rs`](https://github.com/nix18/clash-rs) in Settings, with SHA-256 verified core updates and automatic `--compatibility` runtime adaptation.
 - Provides native system tray, floating traffic capsule, desktop widgets, visual TUN private-CIDR / intranet DNS policy configuration, and Mihomo / Clash Party profile compatibility.
+
+### Clash Nyanpasu
+
+[Clash Nyanpasu](https://github.com/LibNyanpasu/clash-nyanpasu) supports ClashRS directly as a selectable proxy core on Windows, macOS, and Linux.
 
 ### Clash Verge Rev (Compatible Fork) { #clash-verge-rev }
 
@@ -29,12 +29,28 @@ When using this fork:
 
 [clash-rs-desktop](https://github.com/oxi-proxy/clash-rs-desktop) (ChocLite for Desktop) is a desktop client for ClashRS targeting Windows and Linux. It is currently in the **proof-of-concept (PoC)** stage, supporting system proxy mode and a service-backed TUN enhanced mode.
 
-## Mobile Clients
+### Wings { #wings }
 
-| Platform | Client | Notes |
-| --- | --- | --- |
-| **Android** | [clash-android](https://github.com/rust-proxy/clash-android) | **Proof of concept (PoC)**; built on `clash-ffi` with VPN `fd://` TUN and TProxy support |
-| **iOS / iPadOS** | [ChocLite](https://apps.apple.com/app/id6467517938) | Official iOS client built on ClashRS ([TestFlight Beta](https://testflight.apple.com/join/cLy4Ub5C)) |
+[Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`) is an open-source (AGPL-3.0) Kotlin Multiplatform client with a bundled ClashRS core for Windows, macOS, and Linux (as well as [Android](#wings-android)).
+
+- Provides official installers (Windows x64 MSI, macOS Apple Silicon DMG, Linux x64 DEB) and experimental JVM-free Kotlin/Native bundles.
+- Supports regular proxy mode and service-backed TUN mode (`WingsTun` on Windows, `launchd` on macOS, `systemd` on Linux) that keeps sessions running across UI restarts.
+- Includes adaptive window layouts, live speed and traffic trends, active connection inspection, proxy group selection and latency testing, bilingual UI (English / Simplified Chinese), UI scaling, and Material You / Catppuccin themes.
+
+## Android Clients
+
+### Wings { #wings-android }
+
+[Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`) supports Android 7.0+ phones and tablets (alongside [Windows, macOS, and Linux](#wings)), distributing `arm64-v8a`, `armeabi-v7a`, `x86_64`, and universal APKs on [GitHub Releases](https://github.com/rust-proxy/Wings/releases).
+
+- Supports Android VPN `fd://` TUN mode and a KernelSU module (`wings-tproxy.zip`) for native TPROXY with a diagnostics WebUI.
+- Includes built-in LocalSend for over-Wi-Fi profile transfer, adaptive portrait/landscape layouts, live traffic and connection monitoring, and Material You / Catppuccin themes.
+
+## iOS Clients
+
+### ChocLite { #choclite }
+
+[ChocLite](https://apps.apple.com/app/id6467517938) is the official iOS and iPadOS client built on ClashRS ([TestFlight Beta](https://testflight.apple.com/join/cLy4Ub5C)).
 
 ## Built-in & External Web Dashboard
 

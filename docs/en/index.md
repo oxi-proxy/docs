@@ -24,11 +24,11 @@ hide:
 
 | Platform | Runtime Support | Notes |
 | --- | --- | --- |
-| **Linux** | Full (CLI, TUN, TProxy, Redir) | Policy routing (`route-table`) and `SO_MARK` anti-loop |
+| **Linux** | Full (CLI, GUI, TUN, TProxy, Redir) | Policy routing (`route-table`) and `SO_MARK` anti-loop |
 | **Windows** | Full (CLI, GUI, Wintun TUN) | Run TUN as Administrator; Wintun is embedded automatically in Windows MSVC (`x86`, `x64`, `ARM64`) TUN builds (other Windows targets load `wintun.dll`), plus WFP `strict-route` |
 | **macOS** | Full (CLI, GUI, `utun` TUN) | Supports `utun*` devices and XCFramework builds |
 | **FreeBSD** | CLI, TUN | Multi-FIB routing via `setfib` |
-| **Android** | FFI / TUN (`fd://`) / TProxy | Official client: [clash-android](https://github.com/rust-proxy/clash-android) (proof of concept) |
+| **Android** | FFI / TUN (`fd://`) / TProxy | Official cross-platform client: [Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`; also supports Windows, macOS, and Linux) |
 | **iOS / iPadOS / tvOS** | FFI / TUN (`fd://`) | Official client: [ChocLite](https://apps.apple.com/app/id6467517938) |
 | **OpenHarmony** | FFI / TUN (`fd://`) | Uses host VPN `fd://` TUN and `VpnConnection.protectProcessNet()` for loop avoidance |
 

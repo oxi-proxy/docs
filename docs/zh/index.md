@@ -24,11 +24,11 @@ hide:
 
 | 平台 | 运行支持 | 说明 |
 | --- | --- | --- |
-| **Linux** | 完整支持（CLI、TUN、TProxy、Redir） | 支持策略路由（`route-table`）与 `SO_MARK` 防环 |
+| **Linux** | 完整支持（CLI、GUI、TUN、TProxy、Redir） | 支持策略路由（`route-table`）与 `SO_MARK` 防环 |
 | **Windows** | 完整支持（CLI、GUI、Wintun TUN） | TUN 需管理员权限；Windows MSVC（`x86`、`x64`、`ARM64`）TUN 构建自动内嵌 Wintun（其他 Windows 目标加载 `wintun.dll`），并支持 WFP `strict-route` |
 | **macOS** | 完整支持（CLI、GUI、`utun` TUN） | 支持 `utun*` 设备及 Apple XCFramework 构建 |
 | **FreeBSD** | CLI、TUN | 通过 `setfib` 多路由表（FIB）实现防环 |
-| **Android** | FFI / TUN（`fd://`） / TProxy | 官方客户端：[clash-android](https://github.com/rust-proxy/clash-android)（概念验证阶段） |
+| **Android** | FFI / TUN（`fd://`） / TProxy | 官方跨平台客户端：[Wings](https://github.com/rust-proxy/Wings)（原 `clash-android`，同时支持 Windows、macOS 与 Linux） |
 | **iOS / iPadOS / tvOS** | FFI / TUN（`fd://`） | 官方客户端：[ChocLite](https://apps.apple.com/app/id6467517938) |
 | **OpenHarmony** | FFI / TUN（`fd://`） | 使用宿主 VPN `fd://` TUN 及 `VpnConnection.protectProcessNet()` 防环 |
 

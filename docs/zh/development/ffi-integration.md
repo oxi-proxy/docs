@@ -148,7 +148,7 @@ static void *run_core(void *arg) {
     - 将 `clash-ffi` 交叉编译为 `cdylib`（`libclashrs.so`）或 `staticlib`（`libclashrs.a`），覆盖目标 Android NDK ABI（如 `aarch64-linux-android`、`armv7-linux-androideabi`、`x86_64-linux-android`），通过轻量 JNI 或 C/C++ 封装调用 C ABI。
     - 从 Android `VpnService.Builder.establish()` 获取 TUN 文件描述符（`detachFd()` 或复制 fd）并以 `tun.device-id: "fd://<N>"` 传入；有 root 权限时也可使用 Linux/Android `tproxy`。
     - 通过 `VpnService.Builder.addDisallowedApplication(...)` 排除宿主应用包名（或保护/标记出站套接字）防止路由回环。
-    - 参考概念验证客户端：[clash-android](https://github.com/rust-proxy/clash-android)。
+    - 参考客户端：[Wings](https://github.com/rust-proxy/Wings)（原 `clash-android`，支持 Android、Windows、macOS 与 Linux 的跨平台 ClashRS 客户端）。
 
 === "OpenHarmony（`ohos`）"
 
