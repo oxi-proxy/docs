@@ -46,11 +46,11 @@ clash-rs -d C:\clash -c config.yaml
 外部控制器（`external-controller` / `external-controller-ipc`）可以查看连接流量、切换节点、重载配置并触发重启或升级。ClashRS 对 TCP 与 IPC 两种监听通道均施加了严格的暴露边界：
 
 - **非回环 TCP 强制要求 `secret` 与 CORS**：将 `external-controller` 绑定到任意非回环地址（如 `0.0.0.0:9090`）时，若未**同时配置**非空 `secret` 和显式 CORS 允许来源（`external-controller-cors` 或 `cors-allow-origins`），控制接口会在启动时直接失败。
-- **凭据保护**：Bearer 密钥校验（`Authorization: Bearer <secret>` 或 WebSocket `?token=<secret>`）采用恒定时间比较（`aws_lc_rs`），debug/trace 日志自动剥离 `?token=` 查询参数，`/proxies` 响应也会隐藏出站凭据（`password`、`uuid`）。
+- **凭据保护**：Bearer 密钥校验（`Authorization: Bearer <secret>` 或 WebSocket `?token=<secret>`）采用恒定时间比较，debug/trace 日志自动剥离 `?token=` 查询参数，`/proxies` 响应也会隐藏出站凭据（`password`、`uuid`）。
 - **跨站 `Origin` 与 DNS 重绑定（`Host`）防护**：
-  - 对 TCP 监听上的所有 HTTP 与 WebSocket 请求生效（不带 `Origin` 头的非浏览器客户端不受 `Origin` 校验影响）。
-  - 未配置 `secret`（仅限回环监听）时，默认 `Origin` 策略**仅允许**回环来源（`localhost`、`*.localhost`、`127.0.0.1`、`[::1]`），同时启用 DNS 重绑定校验并拒绝非回环 `Host` 请求头（返回 `403 Forbidden`）。
-  - 配置 `secret` 后会自动关闭 `Host` 校验以便反向代理工作；对外暴露控制端口时建议通过 `external-controller-cors.allow-origins` 精确列出受信任来源，避免使用 `*`。
+    - 对 TCP 监听上的所有 HTTP 与 WebSocket 请求生效（不带 `Origin` 头的非浏览器客户端不受 `Origin` 校验影响）。
+    - 未配置 `secret`（仅限回环监听）时，默认 `Origin` 策略**仅允许**回环来源（`localhost`、`*.localhost`、`127.0.0.1`、`[::1]`），同时启用 DNS 重绑定校验并拒绝非回环 `Host` 请求头（返回 `403 Forbidden`）。
+    - 配置 `secret` 后会自动关闭 `Host` 校验以便反向代理工作；对外暴露控制端口时建议通过 `external-controller-cors.allow-origins` 精确列出受信任来源，避免使用 `*`。
 - **本地 IPC 权限控制**：`external-controller-ipc`（`--controller-ipc`）不使用 `secret`，而是直接依赖操作系统访问控制——Unix Domain Socket 的文件权限，或 Windows Named Pipe 的 SDDL 安全描述符（`--controller-pipe-sddl` / `LISTEN_NAMEDPIPE_SDDL`，默认 `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)`）。
 
 完整的控制接口配置与鉴权细节，请参阅 [REST API 与外部控制](../reference/api.md)。
@@ -77,9 +77,9 @@ clash-rs -d C:\clash -c config.yaml
 - **OAuth 2.1 仅限本机回环**：OAuth 发现、授权、令牌端点以及携带 OAuth 令牌的 `/mcp` 请求均要求对端地址和 `Host` 为回环地址（`localhost`、`127.0.0.1` 或 `[::1]`），并拒绝非回环的浏览器 `Origin`。已授权智能体与签发密钥保存在工作目录 `-d` 下的 `mcp.yaml` 中（Unix 权限 `0600`）。
 - **通过 `secret` 控制本机智能体授权**：未设置控制器 `secret` 时，本机智能体可直接以全部权限（含写入与管理）调用 `/mcp` 而不经过浏览器审批；设置 `secret` 后，智能体首次接入必须通过浏览器授权页（`/oauth/authorize`，每分钟输错 5 次后临时限流）。
 - **权限范围分离**：
-  - `clash:read`：只读诊断工具（`get_status`、`explain_route`、`audit_config`、`check_leaks` 等）
-  - `clash:write`：可逆运行时操作（切换节点、修改模式、关闭连接、刷新 DNS、更新提供者）
-  - `clash:admin`：高影响操作（`reload_config`、`restart`、`update_geo_databases`，授权页默认不勾选）
+    - `clash:read`：只读诊断工具（`get_status`、`explain_route`、`audit_config`、`check_leaks` 等）
+    - `clash:write`：可逆运行时操作（切换节点、修改模式、关闭连接、刷新 DNS、更新提供者）
+    - `clash:admin`：高影响操作（`reload_config`、`restart`、`update_geo_databases`，授权页默认不勾选）
 - **本机进程信息脱敏**：为避免向 AI 模型暴露本机进程隐私，MCP 只读工具会在 `list_connections` 中省略 `metadata.process` 与 `metadata.processPath`，并在规则与诊断输出中将 `PROCESS-NAME` / `PROCESS-PATH`（含 `AND`/`OR`/`NOT` 嵌套子规则）载荷脱敏为 `""`。
 
 完整的 OAuth 流程、智能体撤销方式及 `audit_config` 检查项，请参阅 [MCP 与 AI 助手](mcp.md)。

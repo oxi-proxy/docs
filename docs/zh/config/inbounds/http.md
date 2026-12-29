@@ -6,8 +6,8 @@ ClashRS 支持独立的 HTTP 代理（`http`）以及在单个 TCP 端口上同�
 
 - **传输层**：仅支持 TCP（支持普通 HTTP 代理请求及 HTTPS `CONNECT` 隧道）。
 - **协议升级与 IPv6**：
-  - 支持 HTTP `101 Switching Protocols` 升级（如 `ws://`，默认端口 `80`），双向透传并应用 10 秒升级/空闲超时。
-  - 带方括号的 IPv6 `CONNECT` 目标（如 `[2001:db8::1]:443`）会按 IP 字面量而非域名解析。
+    - 支持 HTTP `101 Switching Protocols` 升级（如 `ws://`，默认端口 `80`），双向透传并应用 10 秒升级/空闲超时。
+    - 带方括号的 IPv6 `CONNECT` 目标（如 `[2001:db8::1]:443`）会按 IP 字面量而非域名解析。
 - **认证**：复用顶层 `authentication`，通过 HTTP Basic `Proxy-Authorization` 请求头校验。
 - **独有字段**：除 [通用监听器字段](index.md#listeners) 外无额外字段。
 
@@ -41,7 +41,7 @@ ClashRS 支持独立的 HTTP 代理（`http`）以及在单个 TCP 端口上同�
 
 - **认证**：HTTP 与 SOCKS5 客户端共用顶层 `authentication`。
 - **独有字段**：
-  - `udp`（`bool`，可选，默认 `true`）：保留配置兼容；运行时 SOCKS5 握手中的 `UDP_ASSOCIATE` 命令始终启用。
+    - `udp`（`bool`，可选，默认 `true`）：保留配置兼容；运行时 SOCKS5 握手中的 `UDP_ASSOCIATE` 命令始终启用。
 
 === "顶层端口简写"
 

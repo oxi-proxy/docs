@@ -19,8 +19,8 @@
 
 - **支持的 `host-key-algorithms`**：`ssh-ed25519`（`ed25519`）、`rsa-sha2-256`、`rsa-sha2-512`、`ssh-rsa`（`rsa`）、`ecdsa-sha2-nistp256`、`ecdsa-sha2-nistp384`、`ecdsa-sha2-nistp521`。
 - **`totp-opt` 写法**：
-  - `otp-auth: "<BASE32_SECRET>"`（RFC 6238 默认参数）；或
-  - `common: { secret, screw, step, digits, algorithm }`（`algorithm`：`SHA1` | `SHA256` | `SHA512`）。
+    - `otp-auth: "<BASE32_SECRET>"`（RFC 6238 默认参数）；或
+    - `common: { secret, screw, step, digits, algorithm }`（`algorithm`：`SHA1` | `SHA256` | `SHA512`）。
 
 ## 配置示例
 

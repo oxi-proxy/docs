@@ -37,11 +37,11 @@ Enable compatibility mode when sharing a data directory and GeoData files with M
     | `geosite` | `geosite.dat` |
 
 2. **Isolated proxy selection cache**:
-   - With `profile.store-selected: true`, compatibility mode stores selections in **`clash-rs-cache.db`** instead of `cache.db`, leaving Mihomo's `cache.db` untouched.
-   - A hot reload keeps the cache filename selected at startup.
+    - With `profile.store-selected: true`, compatibility mode stores selections in **`clash-rs-cache.db`** instead of `cache.db`, leaving Mihomo's `cache.db` untouched.
+    - A hot reload keeps the cache filename selected at startup.
 
 3. **Single-dash IPC flag aliases**:
-   - ClashRS automatically rewrites `-ext-ctl-unix` and `-ext-ctl-pipe` to `--ext-ctl-unix` / `--ext-ctl-pipe` before parsing CLI options.
+    - ClashRS automatically rewrites `-ext-ctl-unix` and `-ext-ctl-pipe` to `--ext-ctl-unix` / `--ext-ctl-pipe` before parsing CLI options.
 
 ---
 

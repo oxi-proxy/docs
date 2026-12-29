@@ -37,11 +37,11 @@ ClashRS 可作为 Mihomo 的替代内核用于支持 ClashRS 的启动器（如 
     | `geosite` | `geosite.dat` |
 
 2. **独立代理选择缓存文件**：
-   - 开启 `profile.store-selected: true` 时，兼容模式读写 **`clash-rs-cache.db`**（普通模式使用 `cache.db`），避免与 Mihomo 互相覆盖缓存。
-   - 热重载配置时会保持启动时选定的缓存文件名。
+    - 开启 `profile.store-selected: true` 时，兼容模式读写 **`clash-rs-cache.db`**（普通模式使用 `cache.db`），避免与 Mihomo 互相覆盖缓存。
+    - 热重载配置时会保持启动时选定的缓存文件名。
 
 3. **兼容单短横线 IPC 参数**：
-   - 命令行解析前会自动将 `-ext-ctl-unix` / `-ext-ctl-pipe` 规范化为 `--ext-ctl-unix` / `--ext-ctl-pipe`。
+    - 命令行解析前会自动将 `-ext-ctl-unix` / `-ext-ctl-pipe` 规范化为 `--ext-ctl-unix` / `--ext-ctl-pipe`。
 
 ---
 

@@ -11,9 +11,9 @@ ClashRS exposes a Clash-compatible HTTP/WebSocket control API over TCP and/or lo
 - **Authentication**: When `secret` is non-empty, send `Authorization: Bearer <secret>` on HTTP requests, or `?token=<secret>` on WebSocket upgrades. Secret comparison is constant-time (`aws_lc_rs`), and `?token=` query strings are stripped from debug/trace logs. `/ui`, `/ui/*`, and CORS preflight `OPTIONS` requests (with an `Origin` header) are exempt. With MCP on, `/mcp` also accepts OAuth access tokens from local AI agents, and the OAuth endpoints skip the secret check but answer loopback hosts only; see [MCP & AI Assistant](../guides/mcp.md).
 - **CORS**: Allows `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, headers `Authorization` and `Content-Type`, and `allow-private-network: true` by default.
 - **Cross-Site `Origin` & DNS-Rebinding (`Host`) Protection**:
-  - Enforced on the TCP listener for all HTTP and WebSocket requests (non-browser clients without an `Origin` header are unaffected by `Origin` checks).
-  - **Default `Origin` policy** (when CORS origins are unconfigured): with a non-empty `secret`, allows `*`; without a `secret` (loopback only), allows **only** loopback origins (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`). Rejected origins receive `403 Forbidden` (`"forbidden origin"`).
-  - **DNS-rebinding (`Host`) check**: active on loopback listeners without a `secret` and without a `*` origin—rejects non-loopback `Host` headers that do not match a configured origin authority with `403 Forbidden` (`"forbidden host"`). Disabled when `secret` is set so reverse proxies work.
+    - Enforced on the TCP listener for all HTTP and WebSocket requests (non-browser clients without an `Origin` header are unaffected by `Origin` checks).
+    - **Default `Origin` policy** (when CORS origins are unconfigured): with a non-empty `secret`, allows `*`; without a `secret` (loopback only), allows **only** loopback origins (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`). Rejected origins receive `403 Forbidden` (`"forbidden origin"`).
+    - **DNS-rebinding (`Host`) check**: active on loopback listeners without a `secret` and without a `*` origin—rejects non-loopback `Host` headers that do not match a configured origin authority with `403 Forbidden` (`"forbidden host"`). Disabled when `secret` is set so reverse proxies work.
 
 ### IPC Listener (`external-controller-ipc` / `--controller-ipc`)
 

@@ -45,9 +45,9 @@
 
 - **协议支持**：仅适用于上表中支持 `connect-via` 的协议。标注“不支持”的协议——包括 `tuic`（配置中可解析但运行时忽略）以及 `shadowquic`、`hysteria2`、`tailscale`、`tor`——仍直接连接服务器（`naive` 配置该字段会直接返回 `InvalidConfig` 报错）。
 - **按连接动态查找顺序**：对于支持的协议，每次建立连接按以下顺序解析目标代理名：
-  1. 静态节点与代理组
-  2. 同一 `proxy-provider` 内的兄弟节点
-  3. `GLOBAL`（全部 Provider 节点）
+    1. 静态节点与代理组
+    2. 同一 `proxy-provider` 内的兄弟节点
+    3. `GLOBAL`（全部 Provider 节点）
 - **多跳与错误处理**：支持链式 `dialer-proxy` 跳转与环路检测；当目标代理缺失或不可用时直接返回错误，绝不静默回退至 `DIRECT`。
 
 ## 内置 `direct` 与 `reject`

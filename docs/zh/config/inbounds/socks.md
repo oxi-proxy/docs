@@ -5,7 +5,7 @@
 - **平台 / 特性**：全平台内置。
 - **认证**：复用顶层 `authentication`（`username:password` 格式）。
 - **独有字段**：
-  - `udp`（`bool`，可选，默认 `true`）：配置字段兼容；运行时 SOCKS5 握手中的 `UDP_ASSOCIATE` 始终开启（不额外占用固定 UDP 端口）。
+    - `udp`（`bool`，可选，默认 `true`）：配置字段兼容；运行时 SOCKS5 握手中的 `UDP_ASSOCIATE` 始终开启（不额外占用固定 UDP 端口）。
 
 === "顶层端口简写"
 

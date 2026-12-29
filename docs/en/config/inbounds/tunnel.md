@@ -4,8 +4,8 @@ Tunnel inbounds forward incoming TCP and/or UDP connections on a local port to a
 
 - **Platform / Feature**: All platforms, built-in.
 - **Routing behavior**:
-  - When `proxy` is set to an outbound proxy or proxy group name (including `DIRECT`, `REJECT`, `GLOBAL`, or a provider node looked up at traffic time), all traffic through the tunnel uses that outbound regardless of `mode`. If the named outbound is unavailable, traffic is dropped.
-  - When `proxy` is omitted (or empty), traffic goes through normal routing rules.
+    - When `proxy` is set to an outbound proxy or proxy group name (including `DIRECT`, `REJECT`, `GLOBAL`, or a provider node looked up at traffic time), all traffic through the tunnel uses that outbound regardless of `mode`. If the named outbound is unavailable, traffic is dropped.
+    - When `proxy` is omitted (or empty), traffic goes through normal routing rules.
 
 ## Top-Level `tunnels` Shorthand
 

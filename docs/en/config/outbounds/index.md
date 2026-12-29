@@ -45,9 +45,9 @@ Shared by `ss`, `socks5`, `anytls`, `trojan`, `vmess`, `vless`, `wireguard`, `tu
 
 - **Protocol support**: Applies only to protocols that support `connect-via` in the protocol table above. Protocols marked *Not supported*—including `tuic` (accepted in YAML but ignored at runtime), `shadowquic`, `hysteria2`, `tailscale`, and `tor`—dial directly. (`naive` rejects `connect-via` with `InvalidConfig`.)
 - **Dynamic resolution order**: For supported protocols, the target name is resolved dynamically per connection in this order:
-  1. Static proxies and proxy groups
-  2. Sibling proxies in the same `proxy-provider`
-  3. `GLOBAL` (all provider proxies)
+    1. Static proxies and proxy groups
+    2. Sibling proxies in the same `proxy-provider`
+    3. `GLOBAL` (all provider proxies)
 - **Chaining & error handling**: Follows chained `dialer-proxy` hops with loop detection, and returns an error instead of silently falling back to `DIRECT` if the target proxy is missing or broken.
 
 ## Built-in `direct` and `reject`

@@ -18,19 +18,19 @@ hide:
 - **Rich Inbound Modes**: HTTP, SOCKS5, Mixed, Shadowsocks (including SS2022 multi-user), AnyTLS, Hysteria2, Tunnel port forwarding, Linux/Android TProxy, Linux Redir, and cross-platform TUN.
 - **16 Built-in Outbound Protocols + WebAssembly Plugins**: Direct, Reject, Shadowsocks / SS2022 (with obfs / v2ray-plugin / ShadowTLS), SOCKS5, AnyTLS, Trojan, VMess, VLESS (with REALITY & XTLS Vision), WireGuard, TUIC v5, Hysteria2, Naive (Cronet), ShadowQUIC, SSH, Tailscale, Tor, plus custom `plugin` outbounds (WebAssembly components).
 - **Smart Proxy Groups & Providers**: `select`, `url-test` (with circuit breaker, adaptive tolerance, and manual lock), `fallback`, `load-balance`, `relay`, and `smart` scoring groups, plus HTTP/File/Inline providers with hot reload.
-- **Controller & Drop-in Compatibility**: REST + WebSocket controller over TCP, Unix Domain Socket, or Windows Named Pipe, embedded Web Dashboard, MCP & AI assistant, in-place binary upgrade (`POST /upgrade`), cross-site / DNS-rebinding protection, and Mihomo compatibility mode (`--compatibility`).
+- **Controller & Drop-in Compatibility**: REST + WebSocket controller over TCP, Unix Domain Socket, or Windows Named Pipe, built-in Web Dashboard, MCP & AI assistant, in-place upgrades, cross-site / DNS-rebinding protection, and Mihomo compatibility mode (`--compatibility`).
 
 ## Supported Platforms
 
 | Platform | Runtime Support | Notes |
 | --- | --- | --- |
-| **Linux** | Full (CLI, GUI, TUN, TProxy, Redir) | Policy routing (`route-table`) and `SO_MARK` anti-loop |
-| **Windows** | Full (CLI, GUI, Wintun TUN) | Run TUN as Administrator; Wintun is embedded automatically in Windows MSVC (`x86`, `x64`, `ARM64`) TUN builds (other Windows targets load `wintun.dll`), plus WFP `strict-route` |
-| **macOS** | Full (CLI, GUI, `utun` TUN) | Supports `utun*` devices and XCFramework builds |
-| **FreeBSD** | CLI, TUN | Multi-FIB routing via `setfib` |
-| **Android** | FFI / TUN (`fd://`) / TProxy | Official cross-platform client: [Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`; also supports Windows, macOS, and Linux) |
-| **iOS / iPadOS / tvOS** | FFI / TUN (`fd://`) | Official client: [ChocLite](https://apps.apple.com/app/id6467517938) |
-| **OpenHarmony** | FFI / TUN (`fd://`) | Uses host VPN `fd://` TUN and `VpnConnection.protectProcessNet()` for loop avoidance |
+| **Linux** | Full (CLI, GUI, TUN, TProxy, Redir) | Supports policy routing (`route-table`) and loop prevention (`SO_MARK`) |
+| **Windows** | Full (CLI, GUI, TUN) | Run TUN as Administrator; official Windows releases bundle Wintun automatically and support `strict-route` |
+| **macOS** | Full (CLI, GUI, TUN) | Supports `utun*` virtual network devices |
+| **FreeBSD** | CLI, TUN | Multi-routing-table (`setfib`) loop prevention |
+| **Android** | App / TUN / TProxy | Official cross-platform client: [Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`; also supports Windows, macOS, and Linux) |
+| **iOS / iPadOS / tvOS** | App / TUN | Official client: [ChocLite](https://apps.apple.com/app/id6467517938) |
+| **OpenHarmony** | Embedded / TUN | Integrates with the system VPN interface (see [FFI & Mobile Integration](development/ffi-integration.md)) |
 
 ## Quick Navigation
 

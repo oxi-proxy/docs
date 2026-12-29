@@ -134,8 +134,8 @@ ClashRS 支持通过 **`shadowsocks`**（含 Shadowsocks 2022 EIH）、**`anytls
 - **无中断用户热更新**：编辑 `./inbounds/users.yaml` 中的 `users` 列表（或刷新 `http` 入站提供者）时，`shadowsocks`、`anytls` 与 `hysteria2` 会**原地更新用户凭据**，无需关闭监听套接字，也不中断无关连接。
 - **HTTP 入站提供者**：如需从中心控制面拉取 `listeners:`，可将类型改为 `type: http` 并配置 `url`、可选 `header`（如 `Authorization`）、`interval`（默认 `86400` 秒）与本地缓存 `path`。详见 [入站提供者](../config/providers.md#inbound-providers)。
 - **凭据语义**：
-  - **`shadowsocks`**：`password` 是 Shadowsocks 2022 多用户 EIH 的服务端 PSK；每条 `users[].password` 必须是符合算法密钥长度的 Base64 用户密钥（`2022-blake3-aes-128-gcm` 为 16 字节，`2022-blake3-aes-256-gcm` / `2022-blake3-chacha20-ietf-poly1305` 为 32 字节）。
-  - **`anytls` 与 `hysteria2`**：YAML 中仍需保留 `password` 字段（单用户回退）；当 `users` 非空时以 `users` 为准。`anytls` 在校验阶段会拒绝重复的用户密码。
+    - **`shadowsocks`**：`password` 是 Shadowsocks 2022 多用户 EIH 的服务端 PSK；每条 `users[].password` 必须是符合算法密钥长度的 Base64 用户密钥（`2022-blake3-aes-128-gcm` 为 16 字节，`2022-blake3-aes-256-gcm` / `2022-blake3-chacha20-ietf-poly1305` 为 32 字节）。
+    - **`anytls` 与 `hysteria2`**：YAML 中仍需保留 `password` 字段（单用户回退）；当 `users` 非空时以 `users` 为准。`anytls` 在校验阶段会拒绝重复的用户密码。
 - **主动探测伪装（`anytls.fallback`）**：未通过密码认证的 TLS 连接会被转发至 `fallback`（`host:port`），且转发运行在握手超时之外；未配置时直接丢弃。
 - **端口复用**：`anytls` 使用 TCP，而 `hysteria2` 使用 UDP（QUIC），因此两者可在同一台主机上共用 `8443`（或 `443`）端口。
 
@@ -190,11 +190,11 @@ curl -sS -H "Authorization: Bearer replace-with-a-strong-secret" \
     ```
 
 2. **以最小权限通过 `systemd` 运行**：
-   - 若监听 `443` 等特权端口，请授予 `CAP_NET_BIND_SERVICE`，并设置 `LimitNOFILE=1048576` 以支撑高并发连接（参见 [命令行、环境变量与构建特性](../reference/cli.md) 中的 `systemd` 示例）。
+    - 若监听 `443` 等特权端口，请授予 `CAP_NET_BIND_SERVICE`，并设置 `LimitNOFILE=1048576` 以支撑高并发连接（参见 [命令行、环境变量与构建特性](../reference/cli.md) 中的 `systemd` 示例）。
 3. **收紧控制器访问范围**：
-   - 将 `external-controller` 仅绑定至 `127.0.0.1:9090`（并配置强 `secret`），或通过受权限保护的 Unix Domain Socket（`external-controller-ipc`）访问。若必须对外暴露 TCP，请同时配置 `secret` 与精确的 `external-controller-cors.allow-origins`。
+    - 将 `external-controller` 仅绑定至 `127.0.0.1:9090`（并配置强 `secret`），或通过受权限保护的 Unix Domain Socket（`external-controller-ipc`）访问。若必须对外暴露 TCP，请同时配置 `secret` 与精确的 `external-controller-cors.allow-origins`。
 4. **关闭无头服务端不需要的入口**：
-   - 保持顶层 `allow-lan: false`（仅在带认证的协议监听器上设置 `allow-lan: true`）。
-   - 不需要 AI 工具时设置 `mcp: { enable: false }`。
+    - 保持顶层 `allow-lan: false`（仅在带认证的协议监听器上设置 `allow-lan: true`）。
+    - 不需要 AI 工具时设置 `mcp: { enable: false }`。
 5. **在低内存 VPS 上配置内存限制**：
-   - 可在 `systemd` 环境变量中设置 `CLASH_RS_MEM_LIMIT_MB`（以及可选的 `CLASH_RS_MEM_HARD_RATIO`）以控制内存占用与连接驱逐，详见 [运行时环境变量](../reference/cli.md)。
+    - 可在 `systemd` 环境变量中设置 `CLASH_RS_MEM_LIMIT_MB`（以及可选的 `CLASH_RS_MEM_HARD_RATIO`）以控制内存占用与连接驱逐，详见 [运行时环境变量](../reference/cli.md)。

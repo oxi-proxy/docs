@@ -72,9 +72,9 @@ ClashRS 内置用户态 Rust 网络协议栈（`smoltcp` / `watfaq_netstack`）�
     - 全路由模式安装 `/1` 拆分路由（`0.0.0.0/1`、`128.0.0.0/1`，开启 IPv6 时加 `::/1`、`8000::/1`），并为自动路由的 TUN 适配器设置**接口跃点数（metric）为 `0`**，使 Windows 优先通过 TUN 发起 DNS 查询。
     - 通过事件驱动的 IP Helper API（`NotifyRouteChange2`、`NotifyIpInterfaceChange`、`NotifyUnicastIpAddressChange`）监听网络变化，自动重选出站网卡、重建 TUN 协议栈并重连 DNS 上游。
     - 开启 `strict-route: true` 且 `auto-route: true` 时，会安装会话作用域的 **WFP（Windows Filtering Platform）** 过滤规则：
-      - 放行 ClashRS 进程与 TUN 流量；
-      - 只要**启用了 TUN DNS 拦截**（`native`、`hijack` 或旧版 `dns-hijack`），即阻断非 TUN 的 **TCP 与 UDP 53 端口**（包括局域网或 `route-exclude-address` 目标，同时保持回环地址 DNS 可达）；
-      - 若未设置 `gateway-v6`，阻断非 TUN 的出站 IPv6，但仍放行回环（`::1`）、链路本地、唯一本地（ULA）、显式 IPv6 `route-exclude-address` 网段及本地协议（ICMPv6 NDP、DHCPv6、MLD、mDNS）。
+        - 放行 ClashRS 进程与 TUN 流量；
+        - 只要**启用了 TUN DNS 拦截**（`native`、`hijack` 或旧版 `dns-hijack`），即阻断非 TUN 的 **TCP 与 UDP 53 端口**（包括局域网或 `route-exclude-address` 目标，同时保持回环地址 DNS 可达）；
+        - 若未设置 `gateway-v6`，阻断非 TUN 的出站 IPv6，但仍放行回环（`::1`）、链路本地、唯一本地（ULA）、显式 IPv6 `route-exclude-address` 网段及本地协议（ICMPv6 NDP、DHCPv6、MLD、mDNS）。
 
 === "Linux"
 

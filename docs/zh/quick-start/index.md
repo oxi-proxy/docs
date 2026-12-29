@@ -16,7 +16,7 @@
     ```
 
     !!! note "Windows TUN 依赖说明"
-        在 Windows 上启用 TUN 需以管理员身份运行 `clash-rs.exe`。在 Windows MSVC（`x86`、`x64`、`ARM64`）的 TUN 构建中，Wintun 会**自动内嵌**到可执行文件中，无需额外放置 DLL；非 MSVC 的 Windows 构建需将对应架构的 [`wintun.dll`](https://wintun.net/) 放在 `clash-rs.exe` 同级目录下。
+        在 Windows 上开启 TUN 需以管理员身份运行 `clash-rs.exe`。官方 Windows 发布版已自动内置 Wintun 驱动组件，无需手动放置 DLL（仅部分自定义构建需将对应架构的 [`wintun.dll`](https://wintun.net/) 放在 `clash-rs.exe` 同级目录下）。
 
 === "Docker 运行"
 
@@ -33,7 +33,7 @@
       -d /etc/clash -c config.yaml
     ```
 
-    该镜像基于 distroless Debian 13，默认执行 `CMD ["-d", "/root/.config/clash/"]`，并内置了 `/usr/bin/yq`。如在 Linux 容器内启用 TUN，还需附加 `--cap-add NET_ADMIN --device /dev/net/tun`。
+    默认情况下，容器从 `/root/.config/clash/` 读取配置，并内置了 `yq` 工具。如在 Linux 容器内启用 TUN，请附加 `--cap-add NET_ADMIN --device /dev/net/tun`。
 
 === "从源码编译"
 
@@ -126,7 +126,7 @@ rules:
 
 4. **打开内置 Web 面板**：
 
-    配置 `external-controller` 且使用默认 `dashboard` 特性构建时，直接在浏览器访问 `http://127.0.0.1:9090/ui/` 即可管理节点与连接。
+    配置 `external-controller` 后，使用官方默认发布版时，直接在浏览器访问 `http://127.0.0.1:9090/ui/` 即可管理节点与连接。
 
 ## 下一步
 

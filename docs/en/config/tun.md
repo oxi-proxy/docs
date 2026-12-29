@@ -72,9 +72,9 @@ Defaults compare as follows:
     - Full routing installs split `/1` routes (`0.0.0.0/1`, `128.0.0.0/1`, plus `::/1` and `8000::/1` when IPv6 is enabled) and sets **interface metric `0`** on auto-routed TUN adapters so Windows prefers TUN for DNS.
     - Watches network changes via event-driven IP Helper APIs (`NotifyRouteChange2`, `NotifyIpInterfaceChange`, `NotifyUnicastIpAddressChange`) to reselect the outbound interface, rebuild the TUN stack, and reconnect DNS upstreams.
     - With `strict-route: true` and `auto-route: true`, ClashRS installs session-scoped **WFP (Windows Filtering Platform)** filters that:
-      - Permit ClashRS and TUN traffic;
-      - Block off-TUN **TCP and UDP port 53** whenever **TUN DNS interception is enabled** (`native`, `hijack`, or legacy `dns-hijack`, even for LAN / route-excluded destinations, while keeping loopback DNS reachable);
-      - When `gateway-v6` is unset, block off-TUN IPv6 while still permitting loopback (`::1`), link-local, unique-local, explicit IPv6 `route-exclude-address` prefixes, and local protocols (ICMPv6 NDP, DHCPv6, MLD, mDNS).
+        - Permit ClashRS and TUN traffic;
+        - Block off-TUN **TCP and UDP port 53** whenever **TUN DNS interception is enabled** (`native`, `hijack`, or legacy `dns-hijack`, even for LAN / route-excluded destinations, while keeping loopback DNS reachable);
+        - When `gateway-v6` is unset, block off-TUN IPv6 while still permitting loopback (`::1`), link-local, unique-local, explicit IPv6 `route-exclude-address` prefixes, and local protocols (ICMPv6 NDP, DHCPv6, MLD, mDNS).
 
 === "Linux"
 

@@ -6,7 +6,7 @@
 
 | 模式 | 支持平台 | 构建特性 | 流量覆盖 | DNS 处理 | 典型适用场景 |
 | --- | --- | --- | --- | --- | --- |
-| **[TUN](../config/tun.md)**（`tun`） | Linux、Windows、macOS、FreeBSD、Android/iOS/tvOS/OpenHarmony（`fd://`） | `tun`（`standard`） | L3 IP（通过 `watfaq_netstack` 处理 TCP + UDP） | 内置 `dns-hijack`（`["any:53"]` + TUN 网段 DNS 地址）与 `dns-mode` | 桌面工作站、跨平台设备，或不想手动维护 `iptables`/`nftables` 规则的 Linux 网关 |
+| **[TUN](../config/tun.md)**（`tun`） | Linux、Windows、macOS、FreeBSD、Android/iOS/tvOS/OpenHarmony（`fd://`） | `tun`（`standard`） | L3 IP（内置 TCP + UDP 协议栈） | 内置 `dns-hijack`（`["any:53"]` + TUN 网段 DNS 地址）与 `dns-mode` | 桌面工作站、跨平台设备，或不想手动维护 `iptables`/`nftables` 规则的 Linux 网关 |
 | **[TProxy](../config/inbounds/transparent.md)**（`type: tproxy`） | Linux、Android | `tproxy`（`standard`） | L4 TCP + UDP（`IP_TRANSPARENT`） | 内置 UDP `dns-hijack: true`（默认），或让局域网直连 `dns.listen` | 已有 `nftables` / `iptables` 策略路由的 Linux 路由器 / 旁路由网关 |
 | **[Redir](../config/inbounds/transparent.md)**（`type: redir`） | Linux | `redir`（`standard`） | 仅 TCP（`SO_ORIGINAL_DST` / `IP6T_SO_ORIGINAL_DST`） | 无内置 DNS 劫持（需配合 `dns.listen` 与 NAT 重定向） | 仅支持 TCP NAT `REDIRECT` 的旧版 Linux 环境 |
 
@@ -246,8 +246,8 @@ TUN（rtnetlink 路由管理）与 TProxy（`IP_TRANSPARENT`）均需要 `CAP_NE
     在 `enhanced-mode: fake-ip` 下，代理域名应返回 `198.18.0.0/16` 网段内的地址，而命中 `fake-ip-filter` 的域名应返回真实 IP。
 
 3. **确认路由命中与无回环**：
-   - 通过 `GET /connections` 或内置面板 `http://127.0.0.1:9090/ui/` 查看实时连接。
-   - 确认出站代理连接经由物理网卡发出（Linux 下带有 `routing-mark: 6666`），且不会再次回流到 TUN 或 `tproxy-in`。
+    - 通过 `GET /connections` 或内置面板 `http://127.0.0.1:9090/ui/` 查看实时连接。
+    - 确认出站代理连接经由物理网卡发出（Linux 下带有 `routing-mark: 6666`），且不会再次回流到 TUN 或 `tproxy-in`。
 
 4. **运行自动化配置审计与泄漏检测（可选）**：
-   - 若控制器开启了 [MCP 与 AI 助手](mcp.md)，可调用只读工具 `audit_config`（排查 DNS/TUN 联动、`strict-route`、规则遮蔽及未鉴权的局域网监听）与 `check_leaks`（排查缺少 `no-resolve` 的 `GEOIP`/`IP-CIDR` 规则、明文 DNS 泄漏及 IPv6/TUN 绕过；传入 `probe: true` 还可对比直连与代理出口公网 IP 及权威 DNS 解析出口）。
+    - 若控制器开启了 [MCP 与 AI 助手](mcp.md)，可调用只读工具 `audit_config`（排查 DNS/TUN 联动、`strict-route`、规则遮蔽及未鉴权的局域网监听）与 `check_leaks`（排查缺少 `no-resolve` 的 `GEOIP`/`IP-CIDR` 规则、明文 DNS 泄漏及 IPv6/TUN 绕过；传入 `probe: true` 还可对比直连与代理出口公网 IP 及权威 DNS 解析出口）。

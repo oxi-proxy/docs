@@ -34,10 +34,10 @@ ClashRS 内置防污染 DNS 解析器与多协议本地 DNS 服务器（支持 U
 ## Fake-IP 与 `hosts` 查询行为 { #fake-ip-hosts-behavior }
 
 - **地址池校验（`fake-ip-range` 与 `fake-ip-range6`）**：
-  - 空字符串 `""` 会禁用对应地址族；处于 `enhanced-mode: fake-ip` 时至少需要保留一个有效地址池。
-  - 拒绝组播网段。
-  - 最小主机位要求：IPv4 至少 2 位（`<= /30`），IPv6 至少 3 位（`<= /125`，保留 `::0..=::3` 与末尾地址）；TUN 保留地址也会从可分配范围中排除。
-  - 与 TUN 同时启用 `fake-ip-range6`（`tun.enable`、`dns.enable`、`dns.ipv6` 与 `enhanced-mode: fake-ip` 均启用）且省略 `tun.gateway-v6` 时，会自动推导 `tun.gateway-v6` 为 `<network + 1>/<prefix_len>`（Apple 平台 macOS / iOS / tvOS 除外）；若显式配置的 `tun.gateway-v6` 落在可分配租约范围内，则会报错拒绝。
+    - 空字符串 `""` 会禁用对应地址族；处于 `enhanced-mode: fake-ip` 时至少需要保留一个有效地址池。
+    - 拒绝组播网段。
+    - 最小主机位要求：IPv4 至少 2 位（`<= /30`），IPv6 至少 3 位（`<= /125`，保留 `::0..=::3` 与末尾地址）；TUN 保留地址也会从可分配范围中排除。
+    - 与 TUN 同时启用 `fake-ip-range6`（`tun.enable`、`dns.enable`、`dns.ipv6` 与 `enhanced-mode: fake-ip` 均启用）且省略 `tun.gateway-v6` 时，会自动推导 `tun.gateway-v6` 为 `<network + 1>/<prefix_len>`（Apple 平台 macOS / iOS / tvOS 除外）；若显式配置的 `tun.gateway-v6` 落在可分配租约范围内，则会报错拒绝。
 - **`HTTPS` / `SVCB` 记录抑制**：针对 Fake-IP 域名的 `HTTPS` 和 `SVCB` 查询（包括带服务前缀的标签，如 `_8443._https.example.com`）直接返回空 `NOERROR`，避免客户端通过 `ipv4hint`/`ipv6hint` 绕过 Fake-IP；命中 `hosts` 或 `fake-ip-filter` 的域名按正常流程解析。
 - **其他记录类型**：在 `fake-ip` 模式下，非 `A`/`AAAA` 查询（如 `TXT`、`MX`、`SRV` 等）直接转发至上游。
 - **`hosts` 优先级**：当 `use-hosts: true` 时，即使在 `normal` 模式下，本地 DNS 监听器也会直接依据 `hosts` 响应 `A`/`AAAA` 查询，且 `hosts` 优先于 Fake-IP。
@@ -102,8 +102,8 @@ ClashRS 内置防污染 DNS 解析器与多协议本地 DNS 服务器（支持 U
 - **省略协议前缀的 UDP 上游**同时支持带端口的 IP（`8.8.8.8:5353#PROXY`）、带端口的域名（`dns.google:5353`）、带方括号端口的 IPv6（`[2400:3200::1]:5353`）以及带 Fragment 的裸 IPv6（`2001:db8::1#PROXY`）。
 - **DoH 路径固定为 `/dns-query`**，`https://` URL 中的自定义路径会被忽略；使用纯 IP 地址访问 DoH 时会跳过主机名证书校验。
 - **支持 URL Fragment 路由修饰符**（`#` 后用 `&` 分隔；Fragment 中的非 ASCII 代理名与网卡名会自动执行百分号解码）：
-  - `#<proxy_name>` 或 `#proxy=<proxy_name>`：通过指定出站代理或代理组发起该上游的 DNS 请求。当 `dns.enable: true` 时，`nameserver`、`fallback` 与 `nameserver-policy` 中引用的代理名会在加载阶段校验（需匹配已定义的 `proxies`、`proxy-groups` 或 `DIRECT`、`REJECT`、`GLOBAL`，未知名称会报 `InvalidConfig`）；`default-nameserver` 与 `proxy-server-nameserver` 上的非 `DIRECT` 代理 Fragment 会打印警告并忽略（引导解析始终走 `DIRECT`）。
-  - `#interface=<iface|auto>`：绑定出站物理网卡（`auto` 自动探测默认物理网卡；启用 TUN 时会自动继承 TUN 默认出站网卡）。
+    - `#<proxy_name>` 或 `#proxy=<proxy_name>`：通过指定出站代理或代理组发起该上游的 DNS 请求。当 `dns.enable: true` 时，`nameserver`、`fallback` 与 `nameserver-policy` 中引用的代理名会在加载阶段校验（需匹配已定义的 `proxies`、`proxy-groups` 或 `DIRECT`、`REJECT`、`GLOBAL`，未知名称会报 `InvalidConfig`）；`default-nameserver` 与 `proxy-server-nameserver` 上的非 `DIRECT` 代理 Fragment 会打印警告并忽略（引导解析始终走 `DIRECT`）。
+    - `#interface=<iface|auto>`：绑定出站物理网卡（`auto` 自动探测默认物理网卡；启用 TUN 时会自动继承 TUN 默认出站网卡）。
 - **容错与重试**：域名形式的上游若首次引导解析失败，会在后续查询时自动重试；被截断的 UDP 响应（`TC=1`）会自动通过 TCP 重试且不写入缓存。
 
 ```yaml

@@ -76,10 +76,10 @@ In ClashRS, a single inbound connection or subsystem lifecycle touches all four 
 - **PR scope**: Keep each PR focused on a single change. Open an issue to discuss large changes or new features before implementing them. Bug fixes should clearly explain how the issue was reproduced and verified.
 - **AI-assisted contributions**: Using AI tools is allowed, but contributors must read and be able to explain every changed line, independently verify both the problem and the fix, and answer review questions directly. Unread or untested PRs may be closed.
 - **Coding standards**:
-  - Extend existing helpers and abstractions rather than duplicating logic, and remove replaced code in the same PR.
-  - Avoid unused parameters and dead code.
-  - Prefer a single `new` constructor (using an options struct when a type takes many arguments).
-  - Never use `.unwrap()` or `.expect()`—including in tests (return `Result` from test functions and propagate with `?`).
+    - Extend existing helpers and abstractions rather than duplicating logic, and remove replaced code in the same PR.
+    - Avoid unused parameters and dead code.
+    - Prefer a single `new` constructor (using an options struct when a type takes many arguments).
+    - Never use `.unwrap()` or `.expect()`—including in tests (return `Result` from test functions and propagate with `?`).
 
 ### Local Verification Before Opening a PR { #local-verification }
 

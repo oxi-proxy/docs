@@ -11,9 +11,9 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 - **鉴权**：配置非空 `secret` 后，HTTP 请求需携带 `Authorization: Bearer <secret>`，WebSocket 握手亦支持 `?token=<secret>`。密钥采用恒定时间比较（`aws_lc_rs`），且 debug/trace 日志会自动剥离 `?token=` 查询参数。`/ui`、`/ui/*` 以及带 `Origin` 头的 `OPTIONS` 预检请求免鉴权。启用 MCP 时，`/mcp` 还接受本机 AI 智能体的 OAuth 访问令牌；OAuth 端点不校验 secret，但只响应回环地址，详见 [MCP 与 AI 助手](../guides/mcp.md)。
 - **CORS**：允许方法为 `GET`、`POST`、`PUT`、`PATCH` 与 `DELETE`，允许请求头 `Authorization` 与 `Content-Type`，默认开启 `allow-private-network: true`。
 - **跨站 `Origin` 与 DNS 重绑定（`Host`）防护**：
-  - 对 TCP 监听上的所有 HTTP 与 WebSocket 请求生效（不带 `Origin` 头的非浏览器客户端不受 `Origin` 校验影响）。
-  - **默认 `Origin` 策略**（未显式配置 CORS 来源时）：配置非空 `secret` 时默认允许 `*`；未配置 `secret`（仅限回环监听）时**仅允许**回环来源（`localhost`、`*.localhost`、`127.0.0.1`、`[::1]`）。被拒绝的来源会收到 `403 Forbidden`（`"forbidden origin"`）。
-  - **DNS 重绑定（`Host`）校验**：在未设置 `secret` 且未配置 `*` 来源的回环监听上启用，拒绝非回环且不匹配已配置来源主机的 `Host` 请求头并返回 `403 Forbidden`（`"forbidden host"`）；设置 `secret` 后自动关闭，以便反向代理正常工作。
+    - 对 TCP 监听上的所有 HTTP 与 WebSocket 请求生效（不带 `Origin` 头的非浏览器客户端不受 `Origin` 校验影响）。
+    - **默认 `Origin` 策略**（未显式配置 CORS 来源时）：配置非空 `secret` 时默认允许 `*`；未配置 `secret`（仅限回环监听）时**仅允许**回环来源（`localhost`、`*.localhost`、`127.0.0.1`、`[::1]`）。被拒绝的来源会收到 `403 Forbidden`（`"forbidden origin"`）。
+    - **DNS 重绑定（`Host`）校验**：在未设置 `secret` 且未配置 `*` 来源的回环监听上启用，拒绝非回环且不匹配已配置来源主机的 `Host` 请求头并返回 `403 Forbidden`（`"forbidden host"`）；设置 `secret` 后自动关闭，以便反向代理正常工作。
 
 ### IPC 监听（`external-controller-ipc` / `--controller-ipc`）
 

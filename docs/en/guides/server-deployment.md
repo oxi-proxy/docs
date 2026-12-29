@@ -134,8 +134,8 @@ Keep the main `config.yaml` focused on routing, security boundaries, and the `in
 - **Zero-downtime user updates**: Editing `users` in `./inbounds/users.yaml` (or refreshing an `http` inbound provider) reloads user credentials **in place** for `shadowsocks`, `anytls`, and `hysteria2` without closing the listening socket or dropping unrelated sessions.
 - **HTTP inbound providers**: To pull `listeners:` from a central control plane, switch to `type: http` with `url`, optional `header` (e.g. `Authorization`), `interval` (default `86400` seconds), and cache `path`. See [Inbound Providers](../config/providers.md#inbound-providers).
 - **Credential semantics**:
-  - **`shadowsocks`**: `password` is the server PSK for Shadowsocks 2022 multi-user EIH, and each `users[].password` must be a Base64 user key matching the cipher's key length (16 bytes for `2022-blake3-aes-128-gcm`, 32 bytes for `2022-blake3-aes-256-gcm` / `2022-blake3-chacha20-ietf-poly1305`).
-  - **`anytls` & `hysteria2`**: `password` is required in YAML for single-user mode, and is replaced whenever `users` is non-empty. `anytls` rejects duplicate user passwords during validation.
+    - **`shadowsocks`**: `password` is the server PSK for Shadowsocks 2022 multi-user EIH, and each `users[].password` must be a Base64 user key matching the cipher's key length (16 bytes for `2022-blake3-aes-128-gcm`, 32 bytes for `2022-blake3-aes-256-gcm` / `2022-blake3-chacha20-ietf-poly1305`).
+    - **`anytls` & `hysteria2`**: `password` is required in YAML for single-user mode, and is replaced whenever `users` is non-empty. `anytls` rejects duplicate user passwords during validation.
 - **Active-probe camouflage (`anytls.fallback`)**: Unauthenticated TLS connections to `anytls` are forwarded to `fallback` (`host:port`) outside the handshake timeout; if unset, unauthenticated connections are dropped.
 - **Port sharing**: `anytls` listens on TCP while `hysteria2` listens on UDP (QUIC), so both can share port `8443` (or `443`) on the same host.
 
@@ -190,11 +190,11 @@ Example response:
     ```
 
 2. **Run under `systemd` with minimal privileges**:
-   - Grant `CAP_NET_BIND_SERVICE` if binding privileged ports such as `443`, and raise `LimitNOFILE=1048576` for high concurrency (see the `systemd` unit in [CLI, Environment & Build Features](../reference/cli.md)).
+    - Grant `CAP_NET_BIND_SERVICE` if binding privileged ports such as `443`, and raise `LimitNOFILE=1048576` for high concurrency (see the `systemd` unit in [CLI, Environment & Build Features](../reference/cli.md)).
 3. **Keep the controller local**:
-   - Bind `external-controller` to `127.0.0.1:9090` (with a strong `secret`) or use `external-controller-ipc` over a permission-restricted Unix Domain Socket. If you must expose TCP externally, both `secret` and explicit `external-controller-cors.allow-origins` are required.
+    - Bind `external-controller` to `127.0.0.1:9090` (with a strong `secret`) or use `external-controller-ipc` over a permission-restricted Unix Domain Socket. If you must expose TCP externally, both `secret` and explicit `external-controller-cors.allow-origins` are required.
 4. **Disable unused features on headless servers**:
-   - Keep top-level `allow-lan: false` (set `allow-lan: true` only on authenticated protocol listeners).
-   - Set `mcp: { enable: false }` if you do not use AI tools on the server.
+    - Keep top-level `allow-lan: false` (set `allow-lan: true` only on authenticated protocol listeners).
+    - Set `mcp: { enable: false }` if you do not use AI tools on the server.
 5. **Tune memory on constrained VPS nodes**:
-   - Set `CLASH_RS_MEM_LIMIT_MB` (and optionally `CLASH_RS_MEM_HARD_RATIO`) in the `systemd` unit environment when running on low-memory instances. See [Runtime Environment Variables](../reference/cli.md).
+    - Set `CLASH_RS_MEM_LIMIT_MB` (and optionally `CLASH_RS_MEM_HARD_RATIO`) in the `systemd` unit environment when running on low-memory instances. See [Runtime Environment Variables](../reference/cli.md).

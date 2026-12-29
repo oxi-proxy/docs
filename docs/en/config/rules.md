@@ -52,11 +52,11 @@ MATCH,TARGET[,OPTIONS...]
 ClashRS strictly validates options—unknown or duplicate modifiers cause a config error. Exactly **2** modifiers are supported:
 
 1. **`no-resolve`**
-   - Skips DNS resolution for domain targets before evaluating IP-based rules.
-   - Allowed only on `GEOIP`, `IP-ASN`, `IP-CIDR`, `IP-CIDR6`, `SRC-IP-CIDR`, and `RULE-SET`.
+    - Skips DNS resolution for domain targets before evaluating IP-based rules.
+    - Allowed only on `GEOIP`, `IP-ASN`, `IP-CIDR`, `IP-CIDR6`, `SRC-IP-CIDR`, and `RULE-SET`.
 2. **`interface=<iface_name>`**
-   - Allowed on any top-level rule (including `MATCH` and `AND`/`OR`/`NOT`, but **not** on inner sub-expressions of logical rules).
-   - Binds the matched session's outbound socket to the named network interface (logs a warning and falls back to default if the interface is not found).
+    - Allowed on any top-level rule (including `MATCH` and `AND`/`OR`/`NOT`, but **not** on inner sub-expressions of logical rules).
+    - Binds the matched session's outbound socket to the named network interface (logs a warning and falls back to default if the interface is not found).
 
 ## Logical Combinators (`AND`, `OR`, `NOT`)
 

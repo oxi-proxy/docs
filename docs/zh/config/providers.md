@@ -91,16 +91,16 @@ proxy-providers:
 ### 行为（`behavior`）与格式（`format`）
 
 - **`behavior`**（必填）：
-  - `domain`：构建为高效 `DomainSet`，支持精确域名、`*.example.com`（单级通配）、`.example.com`（仅子域）、`+.example.com`（自身及所有子域）。
-      - **v0.12.2** 会遍历所有通配符分支。加载 YAML 或文本规则时，ClashRS 按 `.`、`。`、`．`、`｡` 拆分域名，仅对非 ASCII 标签按 IDNA 规则转换为 Punycode，再将域名转为小写并去掉末尾的一个点。ASCII 标签中的字符不做校验。
-      - 在 v0.12.2 中，若标签转换失败或结果为空，或规范化后的域名为空、首个标签之后出现空标签（如 `example..com`），ClashRS 会记录警告并跳过整条规则。
-      - **v0.12.1** 不会自动将 Unicode 域名转换为 Punycode。国际化域名请使用小写 Punycode，例如将 `bücher.example` 写为 `xn--bcher-kva.example`。
-  - `ipcidr`：构建为 IPv4/IPv6 `CidrTrie`。
-  - `classical`：不带目标的常规规则列表（`TYPE,PAYLOAD[,OPTIONS]`，不允许嵌套 `RULE-SET`），自动对 `DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-KEYWORD`、无 `no-resolve` 的 `IP-CIDR` 以及 **`IP-ASN`** 建立快速索引。
+    - `domain`：构建为高效 `DomainSet`，支持精确域名、`*.example.com`（单级通配）、`.example.com`（仅子域）、`+.example.com`（自身及所有子域）。
+        - **v0.12.2** 会遍历所有通配符分支。加载 YAML 或文本规则时，ClashRS 按 `.`、`。`、`．`、`｡` 拆分域名，仅对非 ASCII 标签按 IDNA 规则转换为 Punycode，再将域名转为小写并去掉末尾的一个点。ASCII 标签中的字符不做校验。
+        - 在 v0.12.2 中，若标签转换失败或结果为空，或规范化后的域名为空、首个标签之后出现空标签（如 `example..com`），ClashRS 会记录警告并跳过整条规则。
+        - **v0.12.1** 不会自动将 Unicode 域名转换为 Punycode。国际化域名请使用小写 Punycode，例如将 `bücher.example` 写为 `xn--bcher-kva.example`。
+    - `ipcidr`：构建为 IPv4/IPv6 `CidrTrie`。
+    - `classical`：不带目标的常规规则列表（`TYPE,PAYLOAD[,OPTIONS]`，不允许嵌套 `RULE-SET`），自动对 `DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-KEYWORD`、无 `no-resolve` 的 `IP-CIDR` 以及 **`IP-ASN`** 建立快速索引。
 - **`format`**（可选，默认 `yaml`）：
-  - `yaml`：包含 `payload: [...]` 列表的 YAML 对象。
-  - `text`：按行分隔的纯文本（自动跳过空行及 `#` / `//` 注释行）。
-  - `mrs`：Mihomo Rule Set v1 二进制格式（Zstandard 压缩，magic `MRS\x01`）；**仅支持 `domain` 与 `ipcidr`**，`classical` 下报错。
+    - `yaml`：包含 `payload: [...]` 列表的 YAML 对象。
+    - `text`：按行分隔的纯文本（自动跳过空行及 `#` / `//` 注释行）。
+    - `mrs`：Mihomo Rule Set v1 二进制格式（Zstandard 压缩，magic `MRS\x01`）；**仅支持 `domain` 与 `ipcidr`**，`classical` 下报错。
 
 ### 各类型字段汇总
 

@@ -46,11 +46,11 @@ To opt out of safe-path checking, set `SKIP_SAFE_PATH_CHECK` to `1`, `t`, `T`, `
 The external controller (`external-controller` / `external-controller-ipc`) can inspect traffic, switch proxies, reload configurations, and trigger restarts or upgrades. ClashRS enforces strict exposure guards on both TCP and IPC transports:
 
 - **Non-loopback TCP requires `secret` and CORS**: Binding `external-controller` to any non-loopback address (for example `0.0.0.0:9090`) **fails at startup** unless **both** a non-empty `secret` and explicit CORS origins (`external-controller-cors` or `cors-allow-origins`) are configured.
-- **Credential handling**: Bearer tokens (`Authorization: Bearer <secret>` or WebSocket `?token=<secret>`) use constant-time comparison (`aws_lc_rs`), `?token=` query values are stripped from debug/trace logs, and outbound secrets (`password`, `uuid`) are omitted from `/proxies` responses.
+- **Credential handling**: Bearer tokens (`Authorization: Bearer <secret>` or WebSocket `?token=<secret>`) are verified with constant-time comparison, `?token=` query values are stripped from debug/trace logs, and outbound secrets (`password`, `uuid`) are omitted from `/proxies` responses.
 - **Cross-site `Origin` & DNS-rebinding (`Host`) guard**:
-  - Enforced on TCP for all HTTP and WebSocket requests (non-browser clients without an `Origin` header are unaffected by `Origin` checks).
-  - Without a `secret` (loopback only), the default `Origin` policy permits **only** loopback origins (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`), and the DNS-rebinding check rejects non-loopback `Host` headers with `403 Forbidden`.
-  - When a `secret` is set, the `Host` check is disabled so reverse proxies work as expected; configure explicit `external-controller-cors.allow-origins` rather than `*` when exposing the controller over a network.
+    - Enforced on TCP for all HTTP and WebSocket requests (non-browser clients without an `Origin` header are unaffected by `Origin` checks).
+    - Without a `secret` (loopback only), the default `Origin` policy permits **only** loopback origins (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`), and the DNS-rebinding check rejects non-loopback `Host` headers with `403 Forbidden`.
+    - When a `secret` is set, the `Host` check is disabled so reverse proxies work as expected; configure explicit `external-controller-cors.allow-origins` rather than `*` when exposing the controller over a network.
 - **Local IPC permissions**: `external-controller-ipc` (`--controller-ipc`) does not use `secret` and relies on OS access controls instead—Unix file permissions on the Domain Socket or a Windows SDDL descriptor (`--controller-pipe-sddl` / `LISTEN_NAMEDPIPE_SDDL`, defaulting to `D:(A;;GRGW;;;BU)(A;;GRGW;;;SY)`).
 
 For full controller configuration and endpoint authentication details, see [REST API & External Controller](../reference/api.md).
@@ -77,9 +77,9 @@ When `external-controller` or `external-controller-ipc` is configured, the built
 - **Loopback-only OAuth 2.1**: OAuth discovery/authorization/token endpoints and OAuth-authenticated `/mcp` requests require both a loopback peer and a loopback `Host` (`localhost`, `127.0.0.1`, or `[::1]`), and reject non-loopback browser `Origin` headers. Authorized agent records and the signing key are stored in `mcp.yaml` under `-d` (mode `0600` on Unix).
 - **Set a `secret` to gate local agents**: Without a controller `secret`, local agents connect to `/mcp` with full access (including write and admin tools) without browser approval. Setting `secret` forces first-time agents through the browser consent page (`/oauth/authorize`, rate-limited after five wrong secrets per minute).
 - **Scope separation**:
-  - `clash:read` — read-only diagnostics (`get_status`, `explain_route`, `audit_config`, `check_leaks`, etc.)
-  - `clash:write` — reversible runtime actions (selecting proxies, changing mode, closing connections, flushing DNS, updating providers)
-  - `clash:admin` — disruptive operations (`reload_config`, `restart`, `update_geo_databases`; unchecked by default in the consent UI)
+    - `clash:read` — read-only diagnostics (`get_status`, `explain_route`, `audit_config`, `check_leaks`, etc.)
+    - `clash:write` — reversible runtime actions (selecting proxies, changing mode, closing connections, flushing DNS, updating providers)
+    - `clash:admin` — disruptive operations (`reload_config`, `restart`, `update_geo_databases`; unchecked by default in the consent UI)
 - **Local process metadata redaction**: To avoid leaking local application details to AI models, MCP read tools omit `metadata.process` and `metadata.processPath` from `list_connections` and redact `PROCESS-NAME` / `PROCESS-PATH` rule payloads (including inside `AND`/`OR`/`NOT`) to `""`.
 
 For complete OAuth, client revocation, and `audit_config` details, see [MCP & AI Assistant](mcp.md).

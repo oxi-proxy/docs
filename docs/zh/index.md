@@ -18,19 +18,19 @@ hide:
 - **丰富的入站模式**：支持 HTTP、SOCKS5、Mixed、Shadowsocks（含 SS2022 多用户）、AnyTLS、Hysteria2、Tunnel 固定端口转发、Linux/Android TProxy、Linux Redir 及跨平台 TUN。
 - **16 种内置出站协议 + WebAssembly 插件**：支持 Direct、Reject、Shadowsocks / SS2022（含 obfs / v2ray-plugin / ShadowTLS）、SOCKS5、AnyTLS、Trojan、VMess、VLESS（含 REALITY 与 XTLS Vision）、WireGuard、TUIC v5、Hysteria2、Naive（Cronet）、ShadowQUIC、SSH、Tailscale、Tor，以及自定义 `plugin` 出站（WebAssembly 组件）。
 - **多策略代理组与热重载提供者**：支持 `select`、`url-test`（含熔断器、自适应容差与手动锁定）、`fallback`、`load-balance`、`relay` 与 `smart` 智能选路组，支持 HTTP/File/Inline 提供者与本地文件自动热更新。
-- **外部控制与平滑迁移**：支持 TCP、Unix Domain Socket 与 Windows Named Pipe 控制接口、内置 Web 面板、MCP 与 AI 助手、原地二进制升级（`POST /upgrade`）、跨站 / DNS 重绑定防护，以及 Mihomo 兼容模式（`--compatibility`）。
+- **外部控制与平滑迁移**：支持 TCP、Unix Domain Socket 与 Windows Named Pipe 控制接口、内置 Web 面板、MCP 与 AI 助手、在线原地升级、跨站 / DNS 重绑定防护，以及 Mihomo 兼容模式（`--compatibility`）。
 
 ## 平台支持
 
 | 平台 | 运行支持 | 说明 |
 | --- | --- | --- |
-| **Linux** | 完整支持（CLI、GUI、TUN、TProxy、Redir） | 支持策略路由（`route-table`）与 `SO_MARK` 防环 |
-| **Windows** | 完整支持（CLI、GUI、Wintun TUN） | TUN 需管理员权限；Windows MSVC（`x86`、`x64`、`ARM64`）TUN 构建自动内嵌 Wintun（其他 Windows 目标加载 `wintun.dll`），并支持 WFP `strict-route` |
-| **macOS** | 完整支持（CLI、GUI、`utun` TUN） | 支持 `utun*` 设备及 Apple XCFramework 构建 |
-| **FreeBSD** | CLI、TUN | 通过 `setfib` 多路由表（FIB）实现防环 |
-| **Android** | FFI / TUN（`fd://`） / TProxy | 官方跨平台客户端：[Wings](https://github.com/rust-proxy/Wings)（原 `clash-android`，同时支持 Windows、macOS 与 Linux） |
-| **iOS / iPadOS / tvOS** | FFI / TUN（`fd://`） | 官方客户端：[ChocLite](https://apps.apple.com/app/id6467517938) |
-| **OpenHarmony** | FFI / TUN（`fd://`） | 使用宿主 VPN `fd://` TUN 及 `VpnConnection.protectProcessNet()` 防环 |
+| **Linux** | 完整支持（CLI、GUI、TUN、TProxy、Redir） | 支持策略路由（`route-table`）与防环标记（`SO_MARK`） |
+| **Windows** | 完整支持（CLI、GUI、TUN） | 开启 TUN 需管理员权限；官方 Windows 发布版已自动内置 Wintun 组件，并支持 `strict-route` |
+| **macOS** | 完整支持（CLI、GUI、TUN） | 支持 `utun*` 虚拟网卡设备 |
+| **FreeBSD** | CLI、TUN | 通过多路由表（`setfib`）实现防环 |
+| **Android** | 客户端 / TUN / TProxy | 官方跨平台客户端：[Wings](https://github.com/rust-proxy/Wings)（原 `clash-android`，同时支持 Windows、macOS 与 Linux） |
+| **iOS / iPadOS / tvOS** | 客户端 / TUN | 官方客户端：[ChocLite](https://apps.apple.com/app/id6467517938) |
+| **OpenHarmony** | 嵌入式 / TUN | 可接入系统 VPN 接口（详见 [FFI 与移动端集成](development/ffi-integration.md)） |
 
 ## 文档导览
 

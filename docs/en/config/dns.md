@@ -34,10 +34,10 @@ When `dns.enable` is `false` (default), ClashRS delegates name resolution to the
 ## Fake-IP & `hosts` Behavior { #fake-ip-hosts-behavior }
 
 - **Pool validation (`fake-ip-range` & `fake-ip-range6`)**:
-  - An empty string `""` disables that address family; at least one active pool is required when `enhanced-mode: fake-ip`.
-  - Multicast ranges are rejected.
-  - Minimum host bits are `>= 2` for IPv4 (`<= /30`) and `>= 3` for IPv6 (`<= /125`, reserving `::0..=::3` and the last address); TUN reserved addresses are excluded from leases.
-  - When `fake-ip-range6` is enabled alongside TUN (`tun.enable`, `dns.enable`, `dns.ipv6`, `enhanced-mode: fake-ip`), ClashRS automatically derives `tun.gateway-v6` (`<network + 1>/<prefix_len>`) if omitted — except on Apple platforms (macOS, iOS, tvOS) — and rejects an explicit `tun.gateway-v6` inside the leasable range.
+    - An empty string `""` disables that address family; at least one active pool is required when `enhanced-mode: fake-ip`.
+    - Multicast ranges are rejected.
+    - Minimum host bits are `>= 2` for IPv4 (`<= /30`) and `>= 3` for IPv6 (`<= /125`, reserving `::0..=::3` and the last address); TUN reserved addresses are excluded from leases.
+    - When `fake-ip-range6` is enabled alongside TUN (`tun.enable`, `dns.enable`, `dns.ipv6`, `enhanced-mode: fake-ip`), ClashRS automatically derives `tun.gateway-v6` (`<network + 1>/<prefix_len>`) if omitted — except on Apple platforms (macOS, iOS, tvOS) — and rejects an explicit `tun.gateway-v6` inside the leasable range.
 - **`HTTPS` / `SVCB` suppression**: `HTTPS` and `SVCB` queries (including service-prefixed labels such as `_8443._https.example.com`) for Fake-IP names return an empty `NOERROR` response so clients do not bypass Fake-IP via `ipv4hint`/`ipv6hint`. Names matched by `hosts` or `fake-ip-filter` resolve normally.
 - **Other record types**: Non-`A`/`AAAA` queries (`TXT`, `MX`, `SRV`, etc.) in `fake-ip` mode are forwarded upstream directly.
 - **`hosts` precedence**: When `use-hosts: true`, local DNS listeners answer `A`/`AAAA` queries directly from `hosts` even in `normal` mode, and `hosts` takes precedence over Fake-IP.
@@ -102,8 +102,8 @@ Important details verified from source:
 - **Scheme-less UDP** accepts explicit ports (`8.8.8.8:5353#PROXY`), hostnames with ports (`dns.google:5353`), bracketed IPv6 with ports (`[2400:3200::1]:5353`), and bare IPv6 with fragments (`2001:db8::1#PROXY`).
 - **DoH path is fixed to `/dns-query`**; custom URL paths on `https://` upstreams are ignored. Connecting to an IP-literal DoH server disables hostname certificate verification.
 - **URL fragment routing modifiers** (separated by `&` after `#`; non-ASCII proxy and interface names are percent-decoded):
-  - `#<proxy_name>` or `#proxy=<proxy_name>` — send DNS queries through a specific outbound proxy or group. When `dns.enable: true`, references in `nameserver`, `fallback`, and `nameserver-policy` are validated at load against defined `proxies`, `proxy-groups`, `DIRECT`, `REJECT`, and `GLOBAL` (unknown names fail with `InvalidConfig`). On `default-nameserver` and `proxy-server-nameserver`, non-`DIRECT` proxy fragments log a warning and are ignored (bootstrap always goes `DIRECT`).
-  - `#interface=<iface|auto>` — bind upstream queries to a specific interface (`auto` detects the default physical interface; inherited automatically when TUN is active).
+    - `#<proxy_name>` or `#proxy=<proxy_name>` — send DNS queries through a specific outbound proxy or group. When `dns.enable: true`, references in `nameserver`, `fallback`, and `nameserver-policy` are validated at load against defined `proxies`, `proxy-groups`, `DIRECT`, `REJECT`, and `GLOBAL` (unknown names fail with `InvalidConfig`). On `default-nameserver` and `proxy-server-nameserver`, non-`DIRECT` proxy fragments log a warning and are ignored (bootstrap always goes `DIRECT`).
+    - `#interface=<iface|auto>` — bind upstream queries to a specific interface (`auto` detects the default physical interface; inherited automatically when TUN is active).
 - **Resilience**: Domain-based upstreams whose initial bootstrap lookup fails retry on subsequent queries. Truncated UDP replies (`TC=1`) automatically retry over TCP and are never cached.
 
 ```yaml

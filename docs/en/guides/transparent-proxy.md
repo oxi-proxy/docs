@@ -6,7 +6,7 @@ Transparent proxying intercepts TCP and UDP traffic at the network layer so appl
 
 | Mechanism | Platforms | Build Feature | Traffic Coverage | DNS Handling | Typical Use Case |
 | --- | --- | --- | --- | --- | --- |
-| **[TUN](../config/tun.md)** (`tun`) | Linux, Windows, macOS, FreeBSD, Android/iOS/tvOS/OpenHarmony (`fd://`) | `tun` (`standard`) | L3 IP (TCP + UDP via `watfaq_netstack`) | Built-in `dns-hijack` (`["any:53"]` + TUN subnet DNS hosts) and `dns-mode` | Workstations, cross-platform desktops, or Linux gateways without manual `iptables`/`nftables` plumbing |
+| **[TUN](../config/tun.md)** (`tun`) | Linux, Windows, macOS, FreeBSD, Android/iOS/tvOS/OpenHarmony (`fd://`) | `tun` (`standard`) | L3 IP (built-in TCP + UDP stack) | Built-in `dns-hijack` (`["any:53"]` + TUN subnet DNS hosts) and `dns-mode` | Workstations, cross-platform desktops, or Linux gateways without manual `iptables`/`nftables` plumbing |
 | **[TProxy](../config/inbounds/transparent.md)** (`type: tproxy`) | Linux, Android | `tproxy` (`standard`) | L4 TCP + UDP (`IP_TRANSPARENT`) | Built-in UDP `dns-hijack: true` (default) or LAN queries to `dns.listen` | Linux routers / LAN gateways with existing `nftables` or `iptables` policy routing |
 | **[Redir](../config/inbounds/transparent.md)** (`type: redir`) | Linux | `redir` (`standard`) | TCP only (`SO_ORIGINAL_DST` / `IP6T_SO_ORIGINAL_DST`) | No built-in DNS hijack (use `dns.listen` + NAT redirect) | Legacy Linux hosts where only TCP NAT `REDIRECT` is available |
 
@@ -246,8 +246,8 @@ Run these checks before switching production traffic onto the gateway:
     With `enhanced-mode: fake-ip`, proxied domains should resolve inside `198.18.0.0/16`, while domains listed in `fake-ip-filter` should return real IPs.
 
 3. **Verify active routing and absence of loops**:
-   - Inspect live connections via `GET /connections` or the embedded dashboard at `http://127.0.0.1:9090/ui/`.
-   - Confirm that outbound proxy traffic leaves via the physical interface (and carries `routing-mark: 6666` on Linux) without re-entering TUN or `tproxy-in`.
+    - Inspect live connections via `GET /connections` or the embedded dashboard at `http://127.0.0.1:9090/ui/`.
+    - Confirm that outbound proxy traffic leaves via the physical interface (and carries `routing-mark: 6666` on Linux) without re-entering TUN or `tproxy-in`.
 
 4. **Run automated config and leak checks (optional)**:
-   - If [MCP & AI Assistant](mcp.md) is enabled on the controller, run `audit_config` (checks DNS/TUN alignment, `strict-route`, rule shadowing, and open LAN listeners) and `check_leaks` (checks `GEOIP`/`IP-CIDR` rules missing `no-resolve`, plain-text DNS leaks, and IPv6/TUN bypass; pass `probe: true` to compare public IPs and authoritative DNS resolvers).
+    - If [MCP & AI Assistant](mcp.md) is enabled on the controller, run `audit_config` (checks DNS/TUN alignment, `strict-route`, rule shadowing, and open LAN listeners) and `check_leaks` (checks `GEOIP`/`IP-CIDR` rules missing `no-resolve`, plain-text DNS leaks, and IPv6/TUN bypass; pass `probe: true` to compare public IPs and authoritative DNS resolvers).

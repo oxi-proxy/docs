@@ -39,8 +39,8 @@ Starts ClashRS using an inline YAML configuration string and **blocks the callin
 | `multithread` | `int` (`c_int`) | Non-zero selects `TokioRuntime::MultiThread`; `0` selects `TokioRuntime::SingleThread` (useful for memory-constrained extensions such as iOS Network Extensions). |
 
 - **Return value**: A heap-allocated, NUL-terminated C string (`*mut c_char`):
-  - Empty string `""` when ClashRS exits cleanly (`Ok(())`).
-  - `"Error: <message>"` when startup or runtime execution fails (`Err(e)`).
+    - Empty string `""` when ClashRS exits cleanly (`Ok(())`).
+    - `"Error: <message>"` when startup or runtime execution fails (`Err(e)`).
 - **Memory ownership**: Always release the returned pointer with `clash_free_string(...)`; never pass it to C `free()`.
 - **Embedded overrides**: `clash_start` passes `config_path: None` and `StartupOverrides::default()` (`standalone = false`), so executable self-management endpoints (`POST /restart` and `POST /upgrade`) are disabled in embedded hosts.
 
@@ -130,9 +130,9 @@ See [TUN Transparent Proxy](../config/tun.md) for full `tun:` field semantics.
     1. Reads the pinned Rust toolchain from `rust-toolchain.toml` and installs `cbindgen` if missing.
     2. Generates `build/Headers/clashrs/clashrs.h` and a Clang `module.modulemap` (`module clashrs`).
     3. Builds release static libraries (`libclashrs.a`) for:
-       - `aarch64-apple-ios` (iOS device)
-       - `x86_64-apple-ios` and `aarch64-apple-ios-sim` (combined via `lipo` into `ios-simulator-universal`)
-       - `aarch64-apple-darwin` and `x86_64-apple-darwin` (combined via `lipo` into `macos-universal`)
+        - `aarch64-apple-ios` (iOS device)
+        - `x86_64-apple-ios` and `aarch64-apple-ios-sim` (combined via `lipo` into `ios-simulator-universal`)
+        - `aarch64-apple-darwin` and `x86_64-apple-darwin` (combined via `lipo` into `macos-universal`)
     4. Runs `xcodebuild -create-xcframework` to emit `build/clashrs.xcframework`.
 
     **Runtime notes**:

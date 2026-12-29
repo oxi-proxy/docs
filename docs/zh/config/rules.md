@@ -52,11 +52,11 @@ MATCH,TARGET[,OPTIONS...]
 修饰符采用严格校验（出现未知或重复修饰符均会报错），共支持 **2 个**：
 
 1. **`no-resolve`**
-   - 遇到域名目标时不触发 DNS 解析。
-   - 仅允许用于 `GEOIP`、`IP-ASN`、`IP-CIDR`、`IP-CIDR6`、`SRC-IP-CIDR` 与 `RULE-SET`。
+    - 遇到域名目标时不触发 DNS 解析。
+    - 仅允许用于 `GEOIP`、`IP-ASN`、`IP-CIDR`、`IP-CIDR6`、`SRC-IP-CIDR` 与 `RULE-SET`。
 2. **`interface=<iface_name>`**
-   - 可用于任意顶层规则（含 `MATCH` 与 `AND`/`OR`/`NOT`，**不可**写在逻辑组合内部子规则上）。
-   - 命中规则后将出站 socket 绑定到指定网卡（找不到该网卡时记录警告并回退默认网卡）。
+    - 可用于任意顶层规则（含 `MATCH` 与 `AND`/`OR`/`NOT`，**不可**写在逻辑组合内部子规则上）。
+    - 命中规则后将出站 socket 绑定到指定网卡（找不到该网卡时记录警告并回退默认网卡）。
 
 ## 逻辑组合规则（`AND`、`OR`、`NOT`）
 

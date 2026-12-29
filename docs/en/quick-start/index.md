@@ -16,7 +16,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
     ```
 
     !!! note "Windows TUN requirement"
-        Run `clash-rs.exe` as Administrator to use TUN on Windows. On Windows MSVC (`x86`, `x64`, `ARM64`), Wintun is **embedded automatically** in TUN builds—no external DLL is needed. Non-MSVC Windows builds load an architecture-matching [`wintun.dll`](https://wintun.net/) placed in the same directory as `clash-rs.exe`.
+        Run `clash-rs.exe` as Administrator to use TUN on Windows. Official Windows releases bundle the Wintun driver component automatically, so no extra DLL is needed (only custom non-standard builds require placing an architecture-matching [`wintun.dll`](https://wintun.net/) next to `clash-rs.exe`).
 
 === "Docker"
 
@@ -33,7 +33,7 @@ This guide helps you install ClashRS, write a minimal working configuration, and
       -d /etc/clash -c config.yaml
     ```
 
-    The distroless Debian 13 image defaults to `CMD ["-d", "/root/.config/clash/"]` and bundles `/usr/bin/yq`. If you enable TUN inside Docker on Linux, also pass `--cap-add NET_ADMIN --device /dev/net/tun`.
+    By default, the image loads configuration from `/root/.config/clash/` inside the container and includes `yq`. If you enable TUN inside Docker on Linux, also pass `--cap-add NET_ADMIN --device /dev/net/tun`.
 
 === "Build from Source"
 
@@ -126,7 +126,7 @@ rules:
 
 4. **Open the built-in Web Dashboard**:
 
-    When `external-controller` is set and the binary is compiled with the default `dashboard` feature, open `http://127.0.0.1:9090/ui/` in your browser.
+    With `external-controller` configured, open `http://127.0.0.1:9090/ui/` in your browser (included in official default releases).
 
 ## Next Steps
 

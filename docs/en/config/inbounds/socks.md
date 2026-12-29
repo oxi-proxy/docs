@@ -5,7 +5,7 @@ The `socks` inbound implements SOCKS5 (`RFC 1928`) with TCP `CONNECT`, UDP `UDP_
 - **Platform / Feature**: All platforms, built-in.
 - **Authentication**: Uses top-level `authentication` (`username:password` entries).
 - **Type-specific fields**:
-  - `udp` (`bool`, optional, default `true`): Accepted in config; at runtime `UDP_ASSOCIATE` is always enabled on the SOCKS5 TCP handshake (no static UDP bind port is opened separately).
+    - `udp` (`bool`, optional, default `true`): Accepted in config; at runtime `UDP_ASSOCIATE` is always enabled on the SOCKS5 TCP handshake (no static UDP bind port is opened separately).
 
 === "Top-Level Shorthand"
 

@@ -39,8 +39,8 @@ void clash_free_string(char *s);
 | `multithread` | `int`（`c_int`） | 非零选择 `TokioRuntime::MultiThread`；`0` 选择 `TokioRuntime::SingleThread`（适合 iOS Network Extension 等内存受限环境）。 |
 
 - **返回值**：在堆上分配、以 NUL 结尾的 C 字符串（`*mut c_char`）：
-  - 正常退出（`Ok(())`）时返回空字符串 `""`。
-  - 启动或运行出错（`Err(e)`）时返回 `"Error: <message>"`。
+    - 正常退出（`Ok(())`）时返回空字符串 `""`。
+    - 启动或运行出错（`Err(e)`）时返回 `"Error: <message>"`。
 - **内存所有权**：调用方必须通过 `clash_free_string(...)` 释放返回的指针，切勿直接调用标准库 `free()`。
 - **嵌入式覆写**：`clash_start` 传入 `config_path: None` 与 `StartupOverrides::default()`（`standalone = false`），因此自管理端点（`POST /restart` 与 `POST /upgrade`）在嵌入式宿主中默认禁用。
 
@@ -130,9 +130,9 @@ static void *run_core(void *arg) {
     1. 读取 `rust-toolchain.toml` 中锁定的工具链，并在缺失时自动安装 `cbindgen`。
     2. 生成 `build/Headers/clashrs/clashrs.h` 与 Clang `module.modulemap`（`module clashrs`）。
     3. 为以下目标编译 release 静态库（`libclashrs.a`）：
-       - `aarch64-apple-ios`（iOS 真机）
-       - `x86_64-apple-ios` 与 `aarch64-apple-ios-sim`（通过 `lipo` 合并为 `ios-simulator-universal`）
-       - `aarch64-apple-darwin` 与 `x86_64-apple-darwin`（通过 `lipo` 合并为 `macos-universal`）
+        - `aarch64-apple-ios`（iOS 真机）
+        - `x86_64-apple-ios` 与 `aarch64-apple-ios-sim`（通过 `lipo` 合并为 `ios-simulator-universal`）
+        - `aarch64-apple-darwin` 与 `x86_64-apple-darwin`（通过 `lipo` 合并为 `macos-universal`）
     4. 调用 `xcodebuild -create-xcframework` 输出 `build/clashrs.xcframework`。
 
     **运行时注意事项**：
