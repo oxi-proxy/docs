@@ -4,7 +4,7 @@
 
 - **配置热重载（`PUT /configs`）**：旧监听器、TUN 虚拟网卡、DNS 服务，以及（控制器配置变化时的）REST API 服务必须先停止并释放端口与系统路由，新实例才能无冲突地接管；
 - **Provider 动态更新**：被移除或替换的动态入站监听器与本地文件监视器需要即时停止；
-- **嵌入式与 FFI 生命周期**：`start_scaffold_instance` 与 [`clash-ffi`](ffi-integration.md) 的 `clash_shutdown()` 允许集成测试或移动端 VPN 扩展在不终止宿主进程的前提下干净停机。
+- **嵌入式生命周期**：`start_scaffold_instance`（见[嵌入与移动端集成](ffi-integration.md)）让集成测试或移动端 VPN 扩展在不终止宿主进程的前提下干净停机。
 
 ClashRS 以 [`tokio_util::sync::CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html) 作为协作式取消的核心原语。
 
@@ -27,7 +27,7 @@ ClashRS 以 [`tokio_util::sync::CancellationToken`](https://docs.rs/tokio-util/l
 - 取消**父令牌**会自动级联取消所有子令牌；
 - 取消**子令牌**仅影响该子系统及其下属任务，不影响进程其他部分。
 
-在 `clash-lib/src/lib.rs` 的 `start`（由 `start_scaffold_with_overrides` 调用）中，根 `shutdown_token` 会派生出 `stop_token = shutdown_token.child_token()`（在停机或重启时触发取消）用于控制 API 服务与重载循环；而 `create_components` 会为每代 `RuntimeComponents` 创建一个**独立的根令牌** `components_token`（取消 `stop_token` 不会直接级联取消组件监听器，而是由 `start` 在清理阶段显式停止当前组件）：
+在 `clash-lib/src/lib.rs` 的 `start`（由 `start_scaffold_with_overrides` 调用）中，根 `shutdown_token` 会派生出 `stop_token = shutdown_token.child_token()`（在停机或重启时触发取消）用于控制 API 服务与重载循环；而 `create_components` 会为每代 `RuntimeComponents` 创建一个**独立的根令牌** `cancellation_token`（取消 `stop_token` 不会直接级联取消组件监听器，而是由 `start` 在清理阶段显式停止当前组件）：
 
 ```text
 shutdown_token（由 clash-bin 信号处理器、clash_lib::shutdown() 或调用方触发）
@@ -35,7 +35,7 @@ shutdown_token（由 clash-bin 信号处理器、clash_lib::shutdown() 或调用
     ├── api_runner_token      （进程退出、重启或控制器配置变更时取消）
     └── reload_token          （停止重载循环，并为重载后的新 ApiRunner 派生子令牌）
 
-components_token（每代 RuntimeComponents 由 create_components 独立创建的根令牌）
+cancellation_token（每代 RuntimeComponents 由 create_components 独立创建的根令牌）
 ├── inbound_manager_token
 └── dns_listener_token
 
@@ -47,11 +47,11 @@ tun_runner_token（TUN 转发的独立根令牌，由 start 显式调用 tun_run
 
 ## ClashRS 组件关闭机制剖析
 
-### 1. 顶层入口（`clash-lib/src/lib.rs` 与 `clash-ffi`）
+### 1. 顶层入口（`clash-lib/src/lib.rs`）
 
 ClashRS 提供两种生命周期接入方式：
 
-- **进程全局模式（`start_scaffold` / `start_scaffold_with_overrides`）**：将根 `CancellationToken` 注册到全局静态 `SHUTDOWN_TOKEN`，从而支持其他线程通过 `clash_lib::shutdown()`（及 FFI `clash_shutdown()`）触发停机。`start` 本身**不会**注册 Ctrl+C / 信号监听——由 `clash-bin` 可执行程序监听系统信号（`Ctrl+C` / `SIGTERM`）并取消令牌，嵌入式宿主需要自行处理信号。`start` 内部仅等待令牌取消或重启请求：
+- **进程全局模式（`start_scaffold` / `start_scaffold_with_overrides`）**：将根 `CancellationToken` 注册到全局静态 `SHUTDOWN_TOKEN`，从而支持其他线程通过 `clash_lib::shutdown()`触发停机。`start` 本身**不会**注册 Ctrl+C / 信号监听——由 `clash-bin` 可执行程序监听系统信号（`Ctrl+C` / `SIGTERM`）并取消令牌，嵌入式宿主需要自行处理信号。`start` 内部仅等待令牌取消或重启请求：
 
     ```rust
     let restarting = tokio::select! {
@@ -114,50 +114,32 @@ fn join(&self) -> BoxFuture<'_, Result<(), crate::Error>> {
 }
 ```
 
-当 `PUT /configs` 修改了控制器监听地址时，`lib.rs` 会先执行 `api_runner.shutdown(); let _ = api_runner.join().await;`，确保旧 TCP 端口或 Unix Domain Socket / Windows Named Pipe 彻底释放后再启动新实例。
+当 `PUT /configs` 修改了控制器监听地址时，`lib.rs` 会先执行 `api_runner.shutdown(); api_runner.join().await;`，确保旧 TCP 端口或 Unix Domain Socket / Windows Named Pipe 彻底释放后再启动新实例。
 
-### 3. 有序释放系统资源（`TunRunner`）
+### 3. 有序释放系统资源（`oxi-tun`）
 
-`clash-lib/src/proxy/tun/runner.rs` 将 TUN 生命周期建模为显式状态机 `TunState`（`Disabled`、`Stopped`、Windows 下的 `InstallingPolicy`、`Forwarding(ForwardingTask)`、`Stopping(ForwardingTask)` 与 `CleaningUp`），保证等待转发任务结束与清理系统路由严格有序且可抵御取消：
+在 `oxi-tun/src/tun.rs` 中，由一个单独的任务 `lifecycle` 从打开 TUN 设备一直负责到最后一步清理。`Tun` 只保存这个任务的句柄和它的 `CancellationToken`：
 
 ```rust
-impl TunState {
-    async fn stop(&mut self, cfg: &TunConfig) {
-        // ... 若 Windows 正在安装 WFP 策略，先等待其完成 ...
-        *self = match std::mem::replace(self, Self::Stopped) {
-            Self::Forwarding(task) => {
-                task.cancel.cancel();
-                Self::Stopping(task)
-            }
-            state => state,
-        };
-        if let Self::Stopping(ForwardingTask {
-            task,
-            created,
-            receiving,
-            ..
-        }) = self
-        {
-            let created = *created;
-            if let Err(e) = task.await {
-                error!("TUN task failed: {e}");
-            }
-            let receiving = receiving.take();
-            self.begin_cleanup(cfg, created, receiving);
+pub async fn stop(&self) {
+    let mut state = self.state.lock().await;
+    if let Some(owner) = state.as_mut() {
+        owner.cancel.cancel();
+        if let Err(e) = (&mut owner.task).await {
+            error!("TUN task failed: {e}");
         }
-        if let Self::CleaningUp(cleanup) = self {
-            let _ = cleanup.await;
-            *self = Self::Stopped;
-        }
+        *state = None;
     }
 }
 ```
 
-其严格顺序如下：
+顺序是固定的：
 
-1. `task.cancel.cancel()` 将状态从 `Forwarding` 推进到 `Stopping`，使 `run(...)` 中的 `tokio::select!` 退出，进而丢弃任务持有的 TUN 设备句柄、协议栈循环以及 Windows 下的 WFP `_policy` 守卫；
-2. `task.await` 确保转发任务已经彻底释放上述句柄；
-3. `begin_cleanup` 转入 `CleaningUp` 状态，并在 `tokio::task::spawn_blocking` 中执行 `routes::maybe_routes_clean_up`（以及 Windows 下的 Wintun 适配器移除等待）；清理句柄保存在 `TunState` 内，即便调用方中途被取消，后续 `stop()` 或 `start()` 仍会等待该清理完成。
+1. `cancel()` 结束转发循环；
+2. `lifecycle` 随后在 `spawn_blocking` 中释放路由、策略与设备。打开和释放都不与取消竞速，因此已安装的路由总会和设备一起移除；
+3. `stop()` 等待任务结束。如果调用方中途被取消，句柄仍留在 `state` 里，下一次 `stop()` 或 `start()` 会继续等待同一次清理。
+
+丢弃 `Tun` 只会取消任务而不会强行中止，所以它仍能完成清理。
 
 ### 4. 数据面会话的限时尽最大努力关闭
 

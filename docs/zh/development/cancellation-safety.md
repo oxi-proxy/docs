@@ -12,7 +12,7 @@
 
 - 双向转发本地与远端 UDP 数据包（`clash-lib/src/app/dispatcher/dispatcher_impl.rs`）；
 - 同时监听本地文件变更 / 定时拉取与关闭信号（`clash-lib/src/app/remote_content_manager/providers/fetcher.rs`）；
-- 将入站监听循环与 `CancellationToken` 竞速（`clash-lib/src/app/inbound/manager.rs`、`clash-lib/src/proxy/tun/runner.rs`）；
+- 将入站监听循环与 `CancellationToken` 竞速（`clash-lib/src/app/inbound/manager.rs`、`oxi-tun/src/forward.rs`）；
 - 在 TLS、WebSocket、AnyTLS、Shadowsocks、VMess、VLESS 等连接上解析协议帧。
 
 如果把一个**非取消安全**的 Future 直接创建在 `loop { tokio::select! { ... } }` 内部，只要另一个分支率先完成，该 Future 连同它已经读取但尚未交出的字节或内部进度就会一并被丢弃。

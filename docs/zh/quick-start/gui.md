@@ -1,6 +1,6 @@
 # 图形客户端与 Web 面板
 
-ClashRS 既可以通过桌面端、Android 与 iOS 客户端使用，也可以在浏览器中打开内置或第三方 Web 面板进行管理。如果你需要将 ClashRS 嵌入自研应用，请参阅 [FFI 与移动端集成](../development/ffi-integration.md)。
+ClashRS 既可以通过桌面端、Android 与 iOS 客户端使用，也可以在浏览器中打开内置或第三方 Web 面板进行管理。如果你需要将 ClashRS 嵌入自研应用，请参阅 [嵌入与移动端集成](../development/ffi-integration.md)。
 
 ## 桌面端客户端
 

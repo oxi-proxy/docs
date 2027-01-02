@@ -2,8 +2,8 @@
 
 This section is organized into two tracks depending on how you work with [ClashRS](https://github.com/oxi-proxy/clash-rs):
 
-1. **[Extensions & Integration](#extensions-and-integration)** — for developers extending ClashRS with custom WebAssembly outbound protocols, embedding the core into mobile/native apps via C FFI, or integrating external controllers and AI tools.
-2. **[Core Contribution](#core-contribution)** — for Rust contributors working inside the `clash-rs` workspace (`clash-bin`, `clash-lib`, `clash-doc`, `clash-dns`, `clash-netstack`, and `clash-ffi`).
+1. **[Extensions & Integration](#extensions-and-integration)** — for developers extending ClashRS with custom WebAssembly outbound protocols, embedding the core into mobile/native apps with `clash-lib`, or integrating external controllers and AI tools.
+2. **[Core Contribution](#core-contribution)** — for Rust contributors working inside the `clash-rs` workspace (`clash-bin`, `clash-lib`, `clash-doc`, `clash-dns`, `clash-netstack`, and `oxi-tun`).
 
 ---
 
@@ -14,7 +14,7 @@ Build on top of ClashRS without modifying the core Rust codebase:
 | Guide | Interface / Surface | What It Covers |
 | --- | --- | --- |
 | [WebAssembly Plugin Development](wasm-plugins.md) | `oxi-proxy:plugin@0.1.0` WIT (`Wasmtime`, WASI p2/p3) | Writing custom `.wasm` outbound protocols, `host` dialer imports, sandbox boundaries, lazy instantiation, trap restart, hot-reload semantics, and resource limits |
-| [FFI & Mobile Integration](ffi-integration.md) | `clash-ffi` C ABI (`clash_start`, `clash_shutdown`, `clash_free_string`) | Embedding ClashRS in Android, iOS / iPadOS / tvOS (Apple XCFramework), macOS, and OpenHarmony apps, `fd://` TUN handoff, and pointer/panic safety |
+| [Embedding & Mobile Integration](ffi-integration.md) | `clash-lib` (Rust) | Running ClashRS inside Android, iOS / iPadOS / tvOS, and OpenHarmony apps, `fd://` TUN handoff, and instance lifecycle |
 | [REST API & Controller](../reference/api.md) | HTTP + WebSocket over TCP, UDS, or Windows Named Pipe | Runtime control, config hot reload (`PUT /configs`), proxy selection, latency tests, connection management, and live traffic/log streams |
 | [MCP & AI Assistant](../guides/mcp.md) | Model Context Protocol (OAuth 2.1 + scoped tools) | Connecting AI assistants and automation agents safely to inspect traffic, diagnose rules, and manage ClashRS |
 
@@ -35,8 +35,8 @@ The `clash-rs` workspace is split into six crates:
 | `clash-lib` | Core proxy library (`app/`, `proxy/`, `config/`) | Owns `Error`, `Runner`, `RuntimeComponents`, `Dispatcher`, `Router`, `InboundManager`, `OutboundManager`, and protocol implementations |
 | `clash-doc` | Configuration & API documentation / schema metadata helpers | Supports config doc generation and metadata validation |
 | `clash-dns` | Local DNS server listeners (UDP/TCP/DoT/DoH/DoH3) | Exposes `watfaq_dns::DNSError` and listener futures driven by `DnsRunner` |
-| `clash-netstack` | Userspace TCP/IP stack (`smoltcp`) for TUN | Provides packet streams/sinks consumed by `TunRunner` |
-| `clash-ffi` | C ABI bindings for mobile & native hosts | Bridges `start_scaffold` / `shutdown` across `extern "C"` without unwinding panics |
+| `clash-netstack` | Userspace TCP/IP stack (`smoltcp`) for TUN | Provides packet streams/sinks consumed by `oxi-tun` |
+| `oxi-tun` | TUN devices, platform routes, and packet forwarding | One task owns the device from open to the last cleanup step; typed `oxi_tun::Error` |
 
 At runtime, a proxied TCP stream or UDP session flows through `RuntimeComponents` as follows:
 
@@ -58,7 +58,7 @@ Dispatcher (clash-lib/src/app/dispatcher/)
 | Topic | Primary Primitive / Reference | What It Covers |
 | --- | --- | --- |
 | [Cancellation Safety](cancellation-safety.md) | [`tokio::select!`](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety) | Avoiding dropped bytes, lost messages, and deadlocks when futures are cancelled mid-poll |
-| [Graceful Shutdown](graceful-shutdown.md) | [`CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html) | Coordinating process exit, FFI shutdown, and hot reloads without leaking sockets or routes |
+| [Graceful Shutdown](graceful-shutdown.md) | [`CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html) | Coordinating process exit, embedded shutdown, and hot reloads without leaking sockets or routes |
 | [Structured Concurrency](structured-concurrency.md) | [`JoinSet`](https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html) | Bounding task lifetimes, enforcing backpressure, and preventing orphaned background tasks |
 | [Error Handling](error-handling.md) | `thiserror`, `anyhow`, `std::io::Error` | Choosing the right error type per layer, preserving error chains, and handling boundaries cleanly |
 

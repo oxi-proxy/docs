@@ -30,7 +30,7 @@ hide:
 | **FreeBSD** | CLI, TUN | Multi-routing-table (`setfib`) loop prevention |
 | **Android** | App / TUN / TProxy | Official cross-platform client: [Wings](https://github.com/rust-proxy/Wings) (formerly `clash-android`; also supports Windows, macOS, and Linux) |
 | **iOS / iPadOS / tvOS** | App / TUN | Official client: [ChocLite](https://apps.apple.com/app/id6467517938) |
-| **OpenHarmony** | Embedded / TUN | Integrates with the system VPN interface (see [FFI & Mobile Integration](development/ffi-integration.md)) |
+| **OpenHarmony** | Embedded / TUN | Integrates with the system VPN interface (see [Embedding & Mobile Integration](development/ffi-integration.md)) |
 
 ## Quick Navigation
 
@@ -38,7 +38,7 @@ hide:
 - **Writing a config file?** Read [General Configuration](config/index.md), [Common Types & Transports](config/types.md), [DNS](config/dns.md), [TUN](config/tun.md), [Inbounds](config/inbounds/index.md), [Outbounds](config/outbounds/index.md), [Proxy Groups](config/proxy-groups.md), [Routing Rules](config/rules.md), [Providers](config/providers.md), and [Full Example](config/full.md).
 - **Looking up CLI flags, build features, or API endpoints?** Check [Reference](reference/index.md), covering [CLI, Environment & Build Features](reference/cli.md) and [REST API & Controller](reference/api.md).
 - **Deploying or migrating ClashRS?** Browse [Guides](guides/index.md), covering [Home Network with Tailscale](guides/home-network.md), [Mihomo Compatibility & Migration](guides/compatibility.md), [Security Model & Safe Paths](guides/security.md), [Transparent Proxy & Gateway](guides/transparent-proxy.md), [Server & Multi-User Deployment](guides/server-deployment.md), and [MCP & AI Assistant](guides/mcp.md).
-- **Extending or embedding ClashRS?** Build custom outbound protocols with [WebAssembly Plugin Development](development/wasm-plugins.md) or embed the core in native/mobile apps via [FFI & Mobile Integration](development/ffi-integration.md).
+- **Extending or embedding ClashRS?** Build custom outbound protocols with [WebAssembly Plugin Development](development/wasm-plugins.md) or embed the core in native/mobile apps via [Embedding & Mobile Integration](development/ffi-integration.md).
 - **Contributing to ClashRS?** Read the [Developer Guide](development/index.md) covering workspace architecture, [Cancellation Safety](development/cancellation-safety.md), [Graceful Shutdown](development/graceful-shutdown.md), [Structured Concurrency](development/structured-concurrency.md), and [Error Handling](development/error-handling.md).
 
 ## Links

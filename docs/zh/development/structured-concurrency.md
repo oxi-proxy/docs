@@ -109,7 +109,7 @@ ChannelDatagram::with_codec(tx, rx, encode, decode).with_guard(task)
 
 当某个子系统包含固定数量的协作循环、且任意一个退出时其余都必须一起停止时，应把它们作为兄弟 Future 放进同一个 `tokio::select!`，而不是各自 `tokio::spawn` 成脱管任务。
 
-例如 `clash-lib/src/proxy/tun/runner.rs` 将 `stack_to_tun`、`tun_to_stack`、`accept_tcp`、`handle_inbound_datagram` 以及 `cancellation_token.cancelled()` 置于同一个 `select!` 中：任一循环报错或收到停止信号，其余循环（包括嵌套在 `handle_inbound_datagram` 内的 `DnsHijacker`）都会在同一作用域内一并被丢弃清理。
+例如 `oxi-tun/src/forward.rs` 将 `stack_to_tun`、`tun_to_stack`、`accept_tcp`、`handler.run_udp` 以及 `cancellation_token.cancelled()` 置于同一个 `select!` 中：任一循环报错或收到停止信号，其余循环（包括嵌套在 `handle_inbound_datagram` 内的 `DnsHijacker`）都会在同一作用域内一并被丢弃清理。
 
 ## 观测子任务的 Panic 与错误
 

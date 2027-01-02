@@ -73,7 +73,7 @@ nav = [
     "development/index.md",
     { "Extensions & integration" = [
       { "WebAssembly plugin development" = "development/wasm-plugins.md" },
-      { "FFI & mobile integration" = "development/ffi-integration.md" },
+      { "Embedding & mobile integration" = "development/ffi-integration.md" },
     ] },
     { "Core contribution" = [
       { "Cancellation safety" = "development/cancellation-safety.md" },

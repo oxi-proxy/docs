@@ -4,7 +4,7 @@ Graceful shutdown in ClashRS is not only about exiting cleanly on `Ctrl+C` or `S
 
 - **Hot configuration reloads** (`PUT /configs` via the REST API), where old listeners, TUN devices, DNS servers, and (when controller settings change) the API server must stop and release their ports/routes before replacements bind.
 - **Provider updates**, where dynamically loaded inbound listeners and file watchers are stopped when removed or replaced.
-- **Embedded & FFI lifecycles** (`start_scaffold_instance` and `clash_shutdown` in [`clash-ffi`](ffi-integration.md)), where multiple test instances or mobile VPN extensions must tear down cleanly without terminating the host process.
+- **Embedded lifecycles** (`start_scaffold_instance`, see [Embedding & Mobile Integration](ffi-integration.md)), where test instances or mobile VPN extensions must tear down cleanly without ending the host process.
 
 ClashRS standardizes cooperative cancellation around [`tokio_util::sync::CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html).
 
@@ -27,7 +27,7 @@ Skipping phase 2 (returning immediately after calling `cancel()`) is a frequent 
 - Cancelling a **parent** token automatically cancels all descendants.
 - Cancelling a **child** token affects only that subsystem and its children, leaving the rest of the process running.
 
-In `clash-lib/src/lib.rs`, `start` (invoked by `start_scaffold_with_overrides`) receives a root `shutdown_token`, derives `stop_token = shutdown_token.child_token()` (cancelled on either shutdown or restart) for the API server and reload loop, while `create_components` creates a **separate root** `components_token` for each `RuntimeComponents` generation (cancelling `stop_token` does not directly cancel component listeners; `start` explicitly stops the active components during cleanup):
+In `clash-lib/src/lib.rs`, `start` (invoked by `start_scaffold_with_overrides`) receives a root `shutdown_token`, derives `stop_token = shutdown_token.child_token()` (cancelled on either shutdown or restart) for the API server and reload loop, while `create_components` creates a **separate root** `cancellation_token` for each `RuntimeComponents` generation (cancelling `stop_token` does not directly cancel component listeners; `start` explicitly stops the active components during cleanup):
 
 ```text
 shutdown_token  (cancelled by clash-bin signal handler, clash_lib::shutdown(), or caller)
@@ -35,7 +35,7 @@ shutdown_token  (cancelled by clash-bin signal handler, clash_lib::shutdown(), o
     ├── api_runner_token      (cancelled on exit, restart, or controller reload)
     └── reload_token          (stops reload loop; derives replacement ApiRunner tokens)
 
-components_token  (separate root created per RuntimeComponents generation by create_components)
+cancellation_token  (separate root created per RuntimeComponents generation by create_components)
 ├── inbound_manager_token
 └── dns_listener_token
 
@@ -47,11 +47,11 @@ tun_runner_token  (separate root for TUN forwarding, stopped explicitly by start
 
 ## How ClashRS Components Shut Down
 
-### 1. Entry Points (`clash-lib/src/lib.rs` & `clash-ffi`)
+### 1. Entry Points (`clash-lib/src/lib.rs`)
 
 ClashRS exposes two lifecycle styles:
 
-- **Process-global (`start_scaffold` / `start_scaffold_with_overrides`)**: Registers the root `CancellationToken` in the static `SHUTDOWN_TOKEN` registry so `clash_lib::shutdown()` (and FFI `clash_shutdown()`) can cancel it from another thread. `start` itself does **not** install a Ctrl+C / signal listener—the `clash-bin` binary handles OS signals (`Ctrl+C` / `SIGTERM`) and cancels the token, and embedded hosts must handle signals themselves. Inside `start`, the main loop simply awaits either cancellation or a restart request:
+- **Process-global (`start_scaffold` / `start_scaffold_with_overrides`)**: Registers the root `CancellationToken` in the static `SHUTDOWN_TOKEN` registry so `clash_lib::shutdown()` can cancel it from another thread. `start` itself does **not** install a Ctrl+C / signal listener—the `clash-bin` binary handles OS signals (`Ctrl+C` / `SIGTERM`) and cancels the token, and embedded hosts must handle signals themselves. Inside `start`, the main loop simply awaits either cancellation or a restart request:
 
     ```rust
     let restarting = tokio::select! {
@@ -114,50 +114,32 @@ fn join(&self) -> BoxFuture<'_, Result<(), crate::Error>> {
 }
 ```
 
-When `PUT /configs` changes controller settings, `lib.rs` calls `api_runner.shutdown(); let _ = api_runner.join().await;` before starting the new `ApiRunner`, guaranteeing the previous TCP listener or Unix/Named-Pipe IPC endpoint has stopped.
+When `PUT /configs` changes controller settings, `lib.rs` calls `api_runner.shutdown(); api_runner.join().await;` before starting the new `ApiRunner`, guaranteeing the previous TCP listener or Unix/Named-Pipe IPC endpoint has stopped.
 
-### 3. Ordered OS Resource Teardown (`TunRunner`)
+### 3. Ordered OS Resource Teardown (`oxi-tun`)
 
-`clash-lib/src/proxy/tun/runner.rs` models the TUN lifecycle as an explicit `TunState` state machine (`Disabled`, `Stopped`, `InstallingPolicy` on Windows, `Forwarding(ForwardingTask)`, `Stopping(ForwardingTask)`, and `CleaningUp`) so waiting for the forwarding task and cleaning up OS routes remain strictly ordered and cancellation-resilient:
+In `oxi-tun/src/tun.rs`, one spawned task, `lifecycle`, owns the TUN device from opening it to the last cleanup step. `Tun` only keeps the task's handle and its `CancellationToken`:
 
 ```rust
-impl TunState {
-    async fn stop(&mut self, cfg: &TunConfig) {
-        // ... finish any in-flight Windows WFP policy install ...
-        *self = match std::mem::replace(self, Self::Stopped) {
-            Self::Forwarding(task) => {
-                task.cancel.cancel();
-                Self::Stopping(task)
-            }
-            state => state,
-        };
-        if let Self::Stopping(ForwardingTask {
-            task,
-            created,
-            receiving,
-            ..
-        }) = self
-        {
-            let created = *created;
-            if let Err(e) = task.await {
-                error!("TUN task failed: {e}");
-            }
-            let receiving = receiving.take();
-            self.begin_cleanup(cfg, created, receiving);
+pub async fn stop(&self) {
+    let mut state = self.state.lock().await;
+    if let Some(owner) = state.as_mut() {
+        owner.cancel.cancel();
+        if let Err(e) = (&mut owner.task).await {
+            error!("TUN task failed: {e}");
         }
-        if let Self::CleaningUp(cleanup) = self {
-            let _ = cleanup.await;
-            *self = Self::Stopped;
-        }
+        *state = None;
     }
 }
 ```
 
-Notice the strict ordering:
+The order is fixed:
 
-1. `task.cancel.cancel()` transitions `Forwarding` → `Stopping` and exits the `tokio::select!` inside `run(...)`, dropping the TUN device handle, netstack loops, and Windows WFP `_policy` guard owned by the task.
-2. `task.await` waits until the task has actually dropped those handles.
-3. `begin_cleanup` transitions to `CleaningUp` and runs `routes::maybe_routes_clean_up` (plus Wintun adapter removal wait on Windows) inside `tokio::task::spawn_blocking`, keeping the cleanup handle in `TunState` so another `stop()` or `start()` still awaits it even if the caller is cancelled.
+1. `cancel()` ends the forwarding loop.
+2. `lifecycle` then releases the routes, policies, and device in `spawn_blocking`. Opening and releasing are never raced against cancellation, so installed routes are always removed together with their device.
+3. `stop()` waits for the task. If its caller is cancelled, the handle stays in `state`, and the next `stop()` or `start()` waits for the same cleanup.
+
+Dropping `Tun` cancels the task but does not abort it, so it can still finish its cleanup.
 
 ### 4. Bounded Best-Effort Close on Data-Plane Sessions
 
