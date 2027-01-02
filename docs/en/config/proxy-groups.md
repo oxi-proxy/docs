@@ -128,7 +128,7 @@ Adaptive scoring group that ranks proxies using historical latency, success rate
 | `interval` | `u64` (seconds) | No | `300` | Time between latency tests of `proxies`; `0` turns them off. Providers in `use` have their own `health-check`. |
 | `max-retries` | `u32` | No | Adaptive (`2..=6`, initial `3`) | Max TCP retry attempts; when omitted or `0`, computed adaptively from average success rate. |
 | `bandwidth-weight` | `f64` | No | `0.0` (disabled) | When `> 0.0`, adds `delay * 0.1 * bandwidth-weight` to node scoring. |
-| `site-stickiness` | `f64` | No | `0.8` | From `0.0` to `1.0`. Higher values keep a site on the proxy that last reached it. At `0.8`, another proxy must score five times better to take over. |
+| `site-stickiness` | `f64` | No | `0.8` | From `0.0` to `1.0`. Higher values keep a site on the proxy that last reached it. At `0.8`, another proxy must score five times better to take over. Only TCP connections are remembered. |
 | `icon` | `string` | No | `None` | Dashboard icon. |
 
 ## Example
