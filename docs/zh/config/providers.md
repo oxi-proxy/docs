@@ -81,7 +81,7 @@ proxy-providers:
 ```
 
 !!! note "未实现的 Mihomo `proxy-providers` 字段"
-    `proxy`、`filter`、`exclude-filter`、`exclude-type`、`override`、`payload`、`size-limit`、`dialer-proxy`、`health-check.expected-status`、`health-check.timeout` 均未定义。
+    `filter`、`exclude-filter`、`exclude-type`、`override`、`payload`、`size-limit`、`dialer-proxy`、`health-check.expected-status`、`health-check.timeout` 均未定义。
 
 ---
 

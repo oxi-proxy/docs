@@ -18,7 +18,7 @@
 | `packet-encoding` | — | `"xudp"` \| `"none"` | 否 | `"none"` | UDP 包的发送方式，v0.14.1 之后的版本可用。设为 `xudp` 时用一条流承载所有目标，支持[全锥形](../../guides/faq.md#udp-full-cone)，需要服务端支持；`none` 为每个目标各开一条流。 |
 | `tls` | — | `bool` | 否 | `false` | 是否启用 TLS。 |
 | `skip-cert-verify` | — | `bool` | 否 | `false` | 是否跳过 TLS 证书校验。 |
-| `fingerprint` | — | `string` | 否 | 无 | 服务端证书的 SHA-256 十六进制指纹（可带冒号）。只接受这张证书，证书可以是自签名的。 |
+| `fingerprint` | — | `string` | 否 | 无 | 服务端证书的 SHA-256 十六进制指纹（可带冒号）。只接受这张证书，证书可以是自签名的。仅在 `tls: true` 时有效。 |
 | `server-name` | `servername` | `string` | 否 | `ws-opts.headers.Host` → `xhttp-opts.host` → `server` | TLS SNI。 |
 | `network` | — | `"tcp"` \| `"ws"` \| `"h2"` \| `"grpc"` \| `"xhttp"` \| `"splithttp"` | 否 | `"tcp"` | 底层传输协议（开启 `tls: true` 时，`ws` 默认 ALPN 为 `["http/1.1"]`，`h2`/`grpc`/`xhttp`/`splithttp` 为 `["h2"]`）。 |
 | `ws-opts` | — | [`WsOpt`](../types.md#ws-opts) | `network: ws` 时必填 | 无 | WebSocket 配置。 |

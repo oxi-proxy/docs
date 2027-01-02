@@ -16,7 +16,7 @@
 | `packet-encoding` | — | `"xudp"` \| `"none"` | 否 | `"xudp"` | UDP 包的发送方式，v0.14.1 之后的版本可用。`xudp` 用一条流承载所有目标，支持[全锥形](../../guides/faq.md#udp-full-cone)。服务端不支持时设为 `none`。 |
 | `tls` | — | `bool` | 否 | `false` | 是否启用普通 TLS（若同时设置了 `reality-opts`，则走 REALITY）。 |
 | `skip-cert-verify` | — | `bool` | 否 | `false` | 是否跳过证书校验。 |
-| `fingerprint` | — | `string` | 否 | 无 | 服务端证书的 SHA-256 十六进制指纹（可带冒号）。只接受这张证书，证书可以是自签名的。 |
+| `fingerprint` | — | `string` | 否 | 无 | 服务端证书的 SHA-256 十六进制指纹（可带冒号）。只接受这张证书，证书可以是自签名的。仅在 `tls: true` 且没有 `reality-opts` 时有效。 |
 | `server-name` | `servername` | `string` | 否 | `ws-opts.headers.Host` → `xhttp-opts.host` → `server`（REALITY 回退至 `server`） | TLS / REALITY SNI。 |
 | `network` | — | `"tcp"` \| `"ws"` \| `"h2"` \| `"grpc"` \| `"xhttp"` \| `"splithttp"` | 否 | `"tcp"` | 底层传输协议。 |
 | `ws-opts` | — | [`WsOpt`](../types.md#ws-opts) | `network: ws` 时必填 | 无 | WebSocket 配置。 |

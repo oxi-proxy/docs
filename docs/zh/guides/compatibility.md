@@ -53,9 +53,9 @@ ClashRS 可作为 Mihomo 的替代内核用于支持 ClashRS 的启动器（如 
 | `tun.inet4-address` / `tun.inet6-address` | 请使用 `tun.gateway` / `tun.gateway-v6` |
 | `tun.auto-redirect: true`（Linux） | 当 `tun.enable: true` 时报错拒绝；请使用 `auto-route: true`（默认）配合 `so-mark` 与 `route-table` |
 | `dns.enhanced-mode: redir-host` | 不支持（无操作）；请改用 `fake-ip` 或 `normal` |
-| `dns.nameserver: ["system"]` | 不支持（跳过）；请填写具体 IP 或 DoH/DoT 地址 |
+| `dns.nameserver: ["system"]` | v0.14.1 起**已支持**，iOS 与 Android 除外（会跳过） |
 | `dns.nameserver-policy` | **已支持**（支持单个上游或上游列表、逗号分隔多域名、`rule-set:` 键，按配置顺序匹配） |
-| `hosts` 列表值 | **已支持**（支持单个 IP 或 IP 列表） |
+| `hosts` 的值 | **已支持**（单个 IP、IP 列表或另一个域名） |
 | `mmdb`（`geoip.metadb`） | **已支持**（同时兼容 MaxMind `geoip2::Country` 与 Mihomo `geoip.metadb`，含服务标签） |
 | `proxies[].type: http / snell / ssr` | 不支持（YAML 解析报错） |
 | `hysteria2`（`skip-cert-verify`、`up`/`down`） | `skip-cert-verify` 默认 `false`；`up`/`down` 支持 Mihomo 带宽字符串，按 `up > 0` 与 `Hysteria-CC-RX` 协商 Brutal 或保持 BBR（见[Hysteria2](../config/outbounds/hysteria2.md)）。 |

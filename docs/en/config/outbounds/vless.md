@@ -16,7 +16,7 @@ For transport block details (`ws-opts`, `h2-opts`, `grpc-opts`, `xhttp-opts`, `r
 | `packet-encoding` | — | `"xudp"` \| `"none"` | No | `"xudp"` | How UDP packets are sent, in versions after v0.14.1. `xudp` sends all destinations over one stream and is [full cone](../../guides/faq.md#udp-full-cone). Set `none` if the server does not support it. |
 | `tls` | — | `bool` | No | `false` | Enable standard TLS (overridden by `reality-opts` if present). |
 | `skip-cert-verify` | — | `bool` | No | `false` | Skip TLS certificate verification. |
-| `fingerprint` | — | `string` | No | `None` | SHA-256 of the server certificate in hex (colons allowed). The connection is accepted only with this certificate, which may be self-signed. |
+| `fingerprint` | — | `string` | No | `None` | SHA-256 of the server certificate in hex (colons allowed). The connection is accepted only with this certificate, which may be self-signed. Only with `tls: true` and without `reality-opts`. |
 | `server-name` | `servername` | `string` | No | `ws-opts.headers.Host` → `xhttp-opts.host` → `server` (or `server` for REALITY) | TLS / REALITY SNI. |
 | `network` | — | `"tcp"` \| `"ws"` \| `"h2"` \| `"grpc"` \| `"xhttp"` \| `"splithttp"` | No | `"tcp"` | Transport protocol. |
 | `ws-opts` | — | [`WsOpt`](../types.md#ws-opts) | When `network: ws` | `None` | WebSocket options. |

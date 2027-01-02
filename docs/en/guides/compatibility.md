@@ -53,9 +53,9 @@ Enable compatibility mode when sharing a data directory and GeoData files with M
 | `tun.inet4-address` / `tun.inet6-address` | Use `tun.gateway` / `tun.gateway-v6` |
 | `tun.auto-redirect: true` (Linux) | Rejected when `tun.enable: true`; use `auto-route: true` (default) with `so-mark` & `route-table` |
 | `dns.enhanced-mode: redir-host` | Not supported (no-op); use `fake-ip` or `normal` |
-| `dns.nameserver: ["system"]` | Not supported (skipped); specify concrete IPs or DoH/DoT URLs |
+| `dns.nameserver: ["system"]` | **Supported** from v0.14.1, except on iOS and Android (skipped) |
 | `dns.nameserver-policy` | **Supported** (single upstream or list, comma-separated domains, `rule-set:` keys, evaluated in config order) |
-| `hosts` list values | **Supported** (single IP or list of IPs) |
+| `hosts` values | **Supported** (one IP, a list of IPs, or another domain) |
 | `mmdb` (`geoip.metadb`) | **Supported** (both MaxMind `geoip2::Country` and Mihomo `geoip.metadb`, including service tags) |
 | `proxies[].type: http / snell / ssr` | Not supported (parse error) |
 | `hysteria2` (`skip-cert-verify`, `up`/`down`) | `skip-cert-verify` defaults to `false`; `up`/`down` accept Mihomo bandwidth strings and negotiate Brutal CC when `up > 0` with fixed `Hysteria-CC-RX` (else BBR). See [Hysteria2](../config/outbounds/hysteria2.md). |

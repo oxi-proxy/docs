@@ -81,7 +81,7 @@ proxy-providers:
 ```
 
 !!! note "Unsupported Mihomo `proxy-providers` Fields"
-    `proxy`, `filter`, `exclude-filter`, `exclude-type`, `override`, `payload`, `size-limit`, `dialer-proxy`, `health-check.expected-status`, and `health-check.timeout` are not defined.
+    `filter`, `exclude-filter`, `exclude-type`, `override`, `payload`, `size-limit`, `dialer-proxy`, `health-check.expected-status`, and `health-check.timeout` are not defined.
 
 ---
 
