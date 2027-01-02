@@ -2,8 +2,8 @@
 
 本节按参与 [ClashRS](https://github.com/oxi-proxy/clash-rs) 开发与集成的方式划分为两条主线：
 
-1. **[扩展与集成](#extensions-and-integration)**：面向希望在不修改内核源码的前提下编写自定义 WebAssembly 出站协议、通过 C FFI 将内核嵌入移动端/原生应用，或对接外部控制接口与 AI 工具的开发者。
-2. **[内核贡献](#core-contribution)**：面向在 `clash-rs` 工作区（`clash-bin`、`clash-lib`、`clash-doc`、`clash-dns`、`clash-netstack` 与 `clash-ffi`）内部进行 Rust 开发与提交 PR 的贡献者。
+1. **[扩展与集成](#extensions-and-integration)**：面向希望在不修改内核源码的前提下编写自定义 WebAssembly 出站协议、用 `clash-lib` 将内核嵌入移动端/原生应用，或对接外部控制接口与 AI 工具的开发者。
+2. **[内核贡献](#core-contribution)**：面向在 `clash-rs` 工作区（`clash-bin`、`clash-lib`、`clash-doc`、`clash-dns`、`clash-netstack` 与 `oxi-tun`）内部进行 Rust 开发与提交 PR 的贡献者。
 
 ---
 
@@ -14,7 +14,7 @@
 | 指南 | 接口 / 集成面 | 涵盖内容 |
 | --- | --- | --- |
 | [WebAssembly 插件开发](wasm-plugins.md) | `oxi-proxy:plugin@0.1.0` WIT（`Wasmtime`，WASI p2/p3） | 编写自定义 `.wasm` 出站协议、`host` 拨号导入、沙箱边界、惰性实例化、trap 重启、热重载排空语义与资源限制 |
-| [FFI 与移动端集成](ffi-integration.md) | `clash-ffi` C ABI（`clash_start`、`clash_shutdown`、`clash_free_string`） | 将 ClashRS 嵌入 Android、iOS / iPadOS / tvOS（Apple XCFramework）、macOS 与 OpenHarmony 应用、`fd://` TUN 接管及指针/panic 安全 |
+| [嵌入与移动端集成](ffi-integration.md) | `clash-lib`（Rust） | 在 Android、iOS / iPadOS / tvOS 与 OpenHarmony 应用内运行 ClashRS、`fd://` TUN 接管与实例生命周期 |
 | [REST API 与外部控制](../reference/api.md) | 基于 TCP、UDS 或 Windows Named Pipe 的 HTTP + WebSocket | 运行时控制、配置热重载（`PUT /configs`）、节点切换、延迟测试、连接管理与实时流量/日志流 |
 | [MCP 与 AI 助手](../guides/mcp.md) | Model Context Protocol（OAuth 2.1 + 权限分级工具） | 安全接入 AI 助手与自动化智能体，实现流量诊断、规则建议与运行时管理 |
 
@@ -35,8 +35,8 @@
 | `clash-lib` | 代理核心库（`app/`、`proxy/`、`config/`） | 定义 `Error`、`Runner`、`RuntimeComponents`、`Dispatcher`、`Router`、`InboundManager`、`OutboundManager` 与协议实现 |
 | `clash-doc` | 配置与 API 文档 / 元数据辅助 crate | 支持配置文档生成与结构元数据校验 |
 | `clash-dns` | 本地 DNS 监听器（UDP/TCP/DoT/DoH/DoH3） | 暴露 `watfaq_dns::DNSError` 与供 `DnsRunner` 驱动的监听 Future |
-| `clash-netstack` | 面向 TUN 的用户态 TCP/IP 协议栈（`smoltcp`） | 提供供 `TunRunner` 消费的数据包流与写入端 |
-| `clash-ffi` | 面向移动端与原生宿主的 C ABI 绑定 | 桥接 `start_scaffold` / `shutdown`，确保无 panic 跨越 `extern "C"` 边界 |
+| `clash-netstack` | 面向 TUN 的用户态 TCP/IP 协议栈（`smoltcp`） | 提供供 `oxi-tun` 消费的数据包流与写入端 |
+| `oxi-tun` | TUN 设备、各平台路由与数据包转发 | 由一个任务从打开设备负责到最后一步清理；类型化的 `oxi_tun::Error` |
 
 运行时，单条 TCP 流或 UDP 会话在 `RuntimeComponents` 中的处理链路如下：
 
@@ -58,7 +58,7 @@ Dispatcher（clash-lib/src/app/dispatcher/）
 | 主题 | 核心原语 / 官方参考 | 涵盖内容 |
 | --- | --- | --- |
 | [取消安全性](cancellation-safety.md) | [`tokio::select!`](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety) | 避免 Future 在中途被丢弃时丢失字节、漏发消息或破坏状态不变量 |
-| [优雅关闭](graceful-shutdown.md) | [`CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html) | 协调进程退出、FFI 停止与配置热重载，确保端口、管道与路由安全释放 |
+| [优雅关闭](graceful-shutdown.md) | [`CancellationToken`](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html) | 协调进程退出、嵌入实例停止与配置热重载，确保端口、管道与路由安全释放 |
 | [结构化并发](structured-concurrency.md) | [`JoinSet`](https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html) | 约束后台任务生命周期、实施并发上限与背压，杜绝孤儿任务泄漏 |
 | [错误处理](error-handling.md) | `thiserror`、`anyhow`、`std::io::Error` | 按架构分层选用错误类型、保留错误链，以及规范日志与跨边界返回 |
 

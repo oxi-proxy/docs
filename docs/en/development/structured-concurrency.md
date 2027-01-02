@@ -109,7 +109,7 @@ As soon as the caller drops the returned `ChannelDatagram` (even during an error
 
 When a subsystem consists of a fixed number of cooperating loops that must live and die together, run them as sibling futures inside a single `tokio::select!` instead of spawning separate detached tasks.
 
-In `clash-lib/src/proxy/tun/runner.rs`, `stack_to_tun`, `tun_to_stack`, `accept_tcp`, `handle_inbound_datagram`, and `cancellation_token.cancelled()` all live in one `select!`. If any loop fails or shutdown is triggered, all sibling loops are dropped together in the same scope—including the `DnsHijacker` nested inside `handle_inbound_datagram`.
+In `oxi-tun/src/forward.rs`, `stack_to_tun`, `tun_to_stack`, `accept_tcp`, `handler.run_udp`, and `cancellation_token.cancelled()` all live in one `select!`. If any loop fails or shutdown is triggered, all sibling loops are dropped together in the same scope—including the `DnsHijacker` nested inside `handle_inbound_datagram`.
 
 ## Observing Panics & Errors from Child Tasks
 

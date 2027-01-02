@@ -12,7 +12,7 @@ Proxy cores spend most of their time inside long-lived `tokio::select!` loops:
 
 - Multiplexing local-to-remote and remote-to-local UDP packets (`clash-lib/src/app/dispatcher/dispatcher_impl.rs`).
 - Watching file updates or timer ticks alongside a shutdown token (`clash-lib/src/app/remote_content_manager/providers/fetcher.rs`).
-- Racing listener accept loops against a `CancellationToken` (`clash-lib/src/app/inbound/manager.rs`, `clash-lib/src/proxy/tun/runner.rs`).
+- Racing listener accept loops against a `CancellationToken` (`clash-lib/src/app/inbound/manager.rs`, `oxi-tun/src/forward.rs`).
 - Framing streams over TLS, WebSocket, AnyTLS, Shadowsocks, VMess, or VLESS.
 
 If a non-cancellation-safe future is created **inside** a `loop { tokio::select! { ... } }`, any other branch completing first drops that future along with whatever partial bytes or internal state it already consumed.

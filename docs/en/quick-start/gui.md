@@ -1,6 +1,6 @@
 # GUI Clients & Web Dashboard
 
-You can use ClashRS through desktop, Android, and iOS apps, or manage it in a browser with the built-in or a third-party Web Dashboard. Developers embedding ClashRS into their own apps can refer to [FFI & Mobile Integration](../development/ffi-integration.md).
+You can use ClashRS through desktop, Android, and iOS apps, or manage it in a browser with the built-in or a third-party Web Dashboard. Developers embedding ClashRS into their own apps can refer to [Embedding & Mobile Integration](../development/ffi-integration.md).
 
 ## Desktop Clients
 
