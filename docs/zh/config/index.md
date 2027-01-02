@@ -85,7 +85,7 @@ external-controller-cors:
 | `asn-mmdb-download-url` | `string` | `https://git.io/GeoLite2-ASN.mmdb` | `asn-mmdb` 下载地址。 |
 | `geosite` | `string` | 无（`--compatibility` 下默认 `geosite.dat`） | GeoSite 数据库路径，供 `GEOSITE` 规则使用。 |
 | `geosite-download-url` | `string` 或 `list[string]` | Loyalsoldier `v2ray-rules-dat`（Fastly jsDelivr -> GitHub Releases） | 单个 URL 或按优先级尝试的非空镜像列表；默认镜像列表优先尝试 Fastly jsDelivr（20 秒超时），失败后回退至 GitHub Releases。 |
-| `hosts` | `map[域名 -> IP \| list[IP]]` | `{}` | 静态域名到 IP 映射（需 `dns.use-hosts: true`）；支持单 IP 或列表（[`OneOrMany`](types.md#oneormany)），内置 `localhost -> 127.0.0.1`。 |
+| `hosts` | `map[域名 -> IP \| list[IP] \| 域名]` | `{}` | 静态映射（需 `dns.use-hosts: true`）。一个域名可以对应单个 IP、IP 列表（[`OneOrMany`](types.md#oneormany)）或另一个域名，内置 `localhost -> 127.0.0.1`。 |
 
 - **`mmdb` 格式细节**：兼容 Mihomo `geoip.metadb` 中的服务标签（如 `TELEGRAM`）；空国家字符串按未命中处理。
 - **`hosts` 条目**：列表形式支持双栈映射（例如 `[192.0.2.1, 2001:db8::1]`）；无效条目会打印警告并跳过。
@@ -116,9 +116,11 @@ profile:
 | YAML 键名 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `tcp-buffer-size` | `usize`（字节） | `65536`（64 KiB） | TCP 双向转发拷贝缓冲区大小。 |
+| `tun-tcp-buffer-size` | `usize`（字节） | `262144`（256 KiB）；iOS 为 `65536`（64 KiB） | 每个 TUN TCP 缓冲区的大小，范围为 16 KiB 到默认值。调小可以省内存，但可能降低吞吐。v0.14.1 之后的版本可用。 |
 | `anytls-duplex-buffer-size` | `usize`（字节） | `262144`（256 KiB） | AnyTLS 内部 duplex 管道缓冲区大小。 |
 | `anytls-relay-buffer-size` | `usize`（字节） | `32768`（32 KiB） | AnyTLS 中继读缓冲区大小。 |
 | `closed-flows-cap` | `usize` | `50` | `/flows` 接口保留的已关闭流环形缓冲区条数上限。 |
+| `connection-diagnostics-retention-secs` | `u64`（秒） | `300` | 详细连接诊断信息的保留时间。 |
 | `ignore-resolve-fail` | `bool` | `false` | 为兼容配置保留的字段（当前运行时未读取）。 |
 
 ## 不支持的 Mihomo / Clash 顶层字段

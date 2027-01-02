@@ -74,6 +74,7 @@ Any request carrying WebSocket upgrade headers (`Connection: upgrade` and `Upgra
 | `GET` | `/group` | Lists all proxy groups (`{"proxies": [...]}`). |
 | `GET` | `/group/{name}` | Details for a single proxy group (`404` if not a group). |
 | `GET` | `/group/{name}/delay` | Tests all members in a group (`?url=<test_url>&timeout=<ms>` both required; empty `url=` uses group URL). Returns `{"<group_name>": <ms>}`. |
+| `GET` | `/group/{name}/decision` | **ClashRS extension**: shows how a `smart` group scores its members for a target (`400` for other groups). Takes the [target parameters](#target-parameters). |
 
 For `GET /group/{name}/delay`, both `url` and `timeout` query parameters must be present for query parsing; pass an empty `url=` to use the group's configured test URL, or provide a URL as a fallback when the group's configured URL is empty or unset.
 
@@ -91,13 +92,15 @@ For `GET /group/{name}/delay`, both `url` and `timeout` query parameters must be
 | `GET` | `/providers/rules/{provider}` | Single rule provider details. |
 | `PUT` | `/providers/rules/{provider}` | Refreshes the rule provider (`202 Accepted`). |
 | `GET` | `/providers/rules/{provider}/rules` | **ClashRS extension**: lists the first 500 rules in the provider (`{"rules": [...]}`). |
-| `GET` | `/providers/rules/{provider}/match` | **ClashRS extension**: tests whether `?target=<host:port>` matches the provider (`{"match": <bool>}`). |
+| `GET` | `/providers/rules/{provider}/match` | **ClashRS extension**: tests whether `?target=<host:port>` matches the provider (`{"match": <bool>, "rule": "<matching rule>"}`). |
 
 ### Rules, Connections, Flows & Telemetry
 
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/rules` | Lists active routing rules (`{"rules": [...]}`). |
+| `GET` | `/rules/preview` | **ClashRS extension**: shows which rule and outbound a target gets, without connecting. Takes the [target parameters](#target-parameters). |
+| `POST` | `/rules/preview` | The same for a candidate rule list. Body: `{"host": ..., "port": ..., "network": ..., "rules": ["DOMAIN,example.com,DIRECT", ...]}`. |
 | `GET` | `/connections` | HTTP snapshot of active connections; WebSocket upgrade streams snapshots (optional `?interval=<secs>`, default `1`). |
 | `DELETE` | `/connections` | Closes all active connections. |
 | `DELETE` | `/connections/{id}` | Closes a single connection by UUID. |
@@ -105,6 +108,7 @@ For `GET /group/{name}/delay`, both `url` and `timeout` query parameters must be
 | `GET` | `/memory` | HTTP returns `{"inuse": <bytes>, "oslimit": <bytes>}`; WebSocket streams updates with the same `oslimit` (`?interval=<secs>`, default `1`, `0` clamped to `1`). |
 | `GET` (WS) | `/traffic` (or `/ws/traffic`) | WebSocket stream emitting `{"up": <B/s>, "down": <B/s>}` every second. |
 | `GET` (WS) | `/logs` (or `/ws/logs`) | WebSocket stream emitting `LogEvent` JSON messages (skips lagged entries instead of closing the socket). |
+| `GET` (WS) | `/ws/events` | **ClashRS extension**: WebSocket stream of core events as JSON (`runId`, `id`, `timestamp`, `type`, `severity`, `source`, `data`). Recent events are replayed first; pass `?run_id=<runId>&since=<id>` to resume. |
 | `GET` | `/user-stats` | **ClashRS extension**: returns and resets per-`inboundUser` traffic counters (`{"<user>": {"upload": <bytes>, "download": <bytes>}}`). |
 
 - **`GET /flows` parameters**: `?top=<1..=500>` (default `20`), `?include_closed=<bool>` (default `true`), and WebSocket `?interval=<secs>` (default `5`).
@@ -115,7 +119,22 @@ For `GET /group/{name}/delay`, both `url` and `timeout` query parameters must be
 | --- | --- | --- |
 | `POST` | `/cache/fakeip/flush` | Flushes the Fake-IP mapping table (`400` if Fake-IP is disabled; `204` on success). |
 | `POST` | `/cache/dns/flush` | Flushes the DNS response cache (`204 No Content`). |
-| `GET` | `/dns/query` | Queries the built-in DNS resolver (`400` in system-resolver mode). Required query params: `?name=<domain>&type=<RRType>` (invalid `type` defaults to `A`). Returns DoH-JSON (`Status`, `Question`, `Answer`, etc.). |
+| `GET` | `/dns/query` | Queries the built-in DNS resolver (`400` in system-resolver mode). Required query params: `?name=<domain>&type=<RRType>` (case-insensitive; an unknown `type` returns `400`, and is treated as `A` up to v0.14.1). Returns DoH-JSON (`Status`, `Question`, `Answer`, etc.). |
+| `GET` | `/dns/stats` | **ClashRS extension**: resolver statistics, including the cache hit rate (`501` with the system resolver). |
+
+### Diagnostics
+
+All of these are **ClashRS extensions**.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/diagnostics/network` | Connects to a target the way a client's connection would (5-second limit), and returns the matched rule, the proxies used, and the time of each stage. Takes the [target parameters](#target-parameters). |
+| `GET` | `/diagnostics/proxies/quality` | Connection quality and traffic totals for each proxy, since the last restart or statistics reset. |
+| `GET` | `/diagnostics/proxies/quality/{id}` | Recent samples of one proxy, by the `proxyId` from the list. |
+
+#### Target parameters { #target-parameters }
+
+`?host=<domain or IP>` is required. `port` defaults to `443`, and `network` is `tcp` (default) or `udp`.
 
 ## Quick `curl` Examples
 

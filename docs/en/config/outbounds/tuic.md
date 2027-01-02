@@ -19,7 +19,7 @@ Implements TUIC v5 over QUIC (powered by Wind TUIC + Quinn).
 | `alpn` | `list[string]` | No | `["h3"]` | TLS ALPN list. |
 | `skip-cert-verify` | `bool` | No | `false` | Skip TLS certificate verification. |
 | `udp-relay-mode` | `"native"` \| `"quic"` | No | `"native"` | Case-insensitive; unknown strings fall back to `"quic"`. |
-| `congestion-controller` | `"bbr"` \| `"bbr3"` \| `"cubic"` \| `"new_reno"` (`"newreno"`) | No | `"bbr"` | QUIC congestion control algorithm (case-insensitive). |
+| `congestion-controller` | `"bbr"` \| `"bbr3"` \| `"bbr1"` \| `"cubic"` \| `"new_reno"` (`"newreno"`) | No | `"bbr"` | QUIC congestion control algorithm (case-insensitive). In versions after v0.14.1, `bbr` means BBRv3, and `bbr1` selects the older BBRv1. |
 | `reduce-rtt` | `bool` | No | `false` | Enable QUIC 0-RTT handshake. |
 | `fast-open` | `bool` | No | `false` | Logical OR with `reduce-rtt` (`reduce-rtt || fast-open`). |
 | `heartbeat-interval` | `u64` (ms) | No | `3000` | Heartbeat interval in milliseconds. |

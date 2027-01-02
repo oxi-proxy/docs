@@ -120,6 +120,16 @@ Used by `vmess` and `vless` when `network: xhttp` or `network: splithttp` (optio
 | `headers` | `map[string -> string]` | `{}` | Extra headers (`Host` and `Referer` are managed internally). |
 | `x-padding-bytes` | `string` | Random `100..=1000` bytes in `Referer` query | Padding rule: `"0"` or `"0-0"` disables padding; accepts `"min-max"`, a fixed integer, or a literal string (also sends `X-Padding` header when explicitly set). |
 
+!!! note "Padding obfuscation"
+    In versions after v0.14.1, `x-padding-obfs-mode: true` sends the padding as the options below say instead of in `Referer`. `x-padding-bytes` must then be a length or a range from 1 to 65535, `100-1000` by default.
+
+    | Key | Default | Description |
+    | --- | --- | --- |
+    | `x-padding-placement` | `queryInHeader` | `queryInHeader` (a URL query inside the header), `header`, `cookie`, or `query`. |
+    | `x-padding-key` | `x_padding` | Name of the query parameter or cookie. |
+    | `x-padding-header` | `X-Padding` | Header name for `queryInHeader` and `header`. |
+    | `x-padding-method` | `repeat-x` | `repeat-x` or `tokenish`. |
+
 ### `reality-opts` { #reality-opts }
 
 Used exclusively by `vless` to enable TLS REALITY (takes precedence over plain `tls: true`).

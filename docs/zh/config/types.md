@@ -120,6 +120,16 @@ tls-key: |
 | `headers` | `map[string -> string]` | `{}` | 额外请求头（`Host` 与 `Referer` 由内部处理）。 |
 | `x-padding-bytes` | `string` | 在 `Referer` query 中随机生成 100..=1000 字节 | 填充规则：`"0"` 或 `"0-0"` 禁用填充；支持 `"min-max"` 范围、固定数字或字面量（显式设置时同时发送 `X-Padding` 头）。 |
 
+!!! note "填充混淆"
+    v0.14.1 之后的版本支持 `x-padding-obfs-mode: true`，此时按下列选项发送填充，不再放进 `Referer`。`x-padding-bytes` 必须是 1 到 65535 的长度或范围，默认 `100-1000`。
+
+    | YAML 键名 | 默认值 | 说明 |
+    | --- | --- | --- |
+    | `x-padding-placement` | `queryInHeader` | `queryInHeader`（请求头里的 URL 查询参数）、`header`、`cookie` 或 `query`。 |
+    | `x-padding-key` | `x_padding` | 查询参数或 Cookie 的名字。 |
+    | `x-padding-header` | `X-Padding` | `queryInHeader` 与 `header` 使用的请求头名。 |
+    | `x-padding-method` | `repeat-x` | `repeat-x` 或 `tokenish`。 |
+
 ### `reality-opts` { #reality-opts }
 
 仅用于 `vless` 启用 TLS REALITY（设置后优先于普通 `tls: true`）。

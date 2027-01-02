@@ -85,7 +85,7 @@ GeoData files are resolved relative to `-d` (subject to [Safe Paths](../guides/s
 | `asn-mmdb-download-url` | `string` | `https://git.io/GeoLite2-ASN.mmdb` | Download URL for `asn-mmdb`. |
 | `geosite` | `string` | `None` (`geosite.dat` in `--compatibility`) | GeoSite database path. Required by `GEOSITE` rules. |
 | `geosite-download-url` | `string` or `list[string]` | Loyalsoldier `v2ray-rules-dat` (Fastly jsDelivr -> GitHub Releases) | Single URL or ordered mirror list (non-empty). The default mirror list tries Fastly jsDelivr first (20s timeout) and falls back to GitHub Releases. |
-| `hosts` | `map[domain -> IP \| list[IP]]` | `{}` | Static domain-to-IP mappings used when `dns.use-hosts: true`. Accepts one IP or a list ([`OneOrMany`](types.md#oneormany)); `localhost -> 127.0.0.1` is built in. |
+| `hosts` | `map[domain -> IP \| list[IP] \| domain]` | `{}` | Static mappings used when `dns.use-hosts: true`. A name maps to one IP, a list of IPs ([`OneOrMany`](types.md#oneormany)), or another domain. `localhost -> 127.0.0.1` is built in. |
 
 - **`mmdb` format details**: Mihomo `geoip.metadb` service tags (such as `TELEGRAM`) are supported; empty country strings are treated as not found.
 - **`hosts` entries**: Lists support dual-stack values (for example `[192.0.2.1, 2001:db8::1]`); invalid entries are skipped with a warning.
@@ -116,9 +116,11 @@ Optional buffer and runtime tuning knobs:
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `tcp-buffer-size` | `usize` (bytes) | `65536` (64 KiB) | Bidirectional TCP relay copy buffer size. |
+| `tun-tcp-buffer-size` | `usize` (bytes) | `262144` (256 KiB); `65536` (64 KiB) on iOS | Size of each TUN TCP buffer, from 16 KiB to the default. Smaller buffers can save memory but may lower throughput. In versions after v0.14.1. |
 | `anytls-duplex-buffer-size` | `usize` (bytes) | `262144` (256 KiB) | Internal duplex pipe buffer size for AnyTLS. |
 | `anytls-relay-buffer-size` | `usize` (bytes) | `32768` (32 KiB) | Read buffer size for AnyTLS relay loops. |
 | `closed-flows-cap` | `usize` | `50` | Ring-buffer capacity for closed flow records returned by `/flows`. |
+| `connection-diagnostics-retention-secs` | `u64` (seconds) | `300` | How long detailed connection diagnostics stay available. |
 | `ignore-resolve-fail` | `bool` | `false` | Accepted for config compatibility (currently unused at runtime). |
 
 ## Unsupported Mihomo / Clash Top-Level Keys
