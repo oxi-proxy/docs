@@ -67,6 +67,7 @@ nav = [
     { "透明代理与网关部署" = "guides/transparent-proxy.md" },
     { "服务端与多用户部署" = "guides/server-deployment.md" },
     { "MCP 与 AI 助手" = "guides/mcp.md" },
+    { "常见问题" = "guides/faq.md" },
   ] },
   { "开发指南" = [
     "development/index.md",

@@ -21,7 +21,8 @@
 | YAML 键名 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `type` | `"http"` | 是 | — | 远程 HTTP 节点提供者。 |
-| `url` | `string` | 是 | — | 合法 HTTP(S) URL（直连拉取；未实现 `proxy` 字段）。 |
+| `url` | `string` | 是 | — | 合法 HTTP(S) URL。 |
+| `proxy` | `string` | 否 | `DIRECT` | 通过哪个代理或代理组下载 `url`，不能依赖这个提供者自己。 |
 | `header` | `map[string -> string \| list[string]]` | 否 | `{}` | 自定义 HTTP 请求头（配置加载时校验；未覆盖 `User-Agent` 时默认发送 `User-Agent: clash-rs/<version>`）。 |
 | `path` | `string` | 否 | `proxy_providers/<md5(url)>.yaml` | 本地缓存文件路径（相对 `-d`）。 |
 | `interval` | `u64`（秒） | 否 | `86400`（24 小时） | 定时拉取间隔（`0` 禁用定时刷新）。 |
@@ -80,7 +81,7 @@ proxy-providers:
 ```
 
 !!! note "未实现的 Mihomo `proxy-providers` 字段"
-    `proxy`、`filter`、`exclude-filter`、`exclude-type`、`override`、`payload`、`size-limit`、`dialer-proxy`、`health-check.expected-status`、`health-check.timeout` 均未定义。
+    `filter`、`exclude-filter`、`exclude-type`、`override`、`payload`、`size-limit`、`dialer-proxy`、`health-check.expected-status`、`health-check.timeout` 均未定义。
 
 ---
 

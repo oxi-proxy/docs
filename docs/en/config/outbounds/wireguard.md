@@ -20,7 +20,7 @@ Userspace WireGuard client implemented with BoringTun.
 | `remote-dns-resolve` | — | `bool` | No | `false` | Resolve destination domains through `dns` servers over the tunnel. |
 | `dns` | — | `list[IP]` | No | `None` | DNS server IPs (port 53) used when `remote-dns-resolve: true`. |
 | `allowed-ips` | — | `list[CIDR]` | No | `[]` | Allowed peer CIDRs. |
-| `reserved-bits` | — | `list[u8]` | No | `[0, 0, 0]` | 3-byte WireGuard reserved field (first 3 bytes used when length >= 3). |
+| `reserved-bits` | `reserved` | `list[u8]` \| `string` | No | `[0, 0, 0]` | WireGuard reserved field: exactly 3 bytes, as a list or Base64. |
 
 ## Example
 

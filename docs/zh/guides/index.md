@@ -12,6 +12,7 @@
 | [透明代理与网关部署](transparent-proxy.md) | TUN / TProxy / Redir 选型对比；结合 `routing-mark`、内置 `dns` 与 `systemd` 的 Linux 工作站及局域网网关部署方案与验证清单 |
 | [服务端与多用户部署](server-deployment.md) | 多用户 `shadowsocks`（SS2022 EIH）、`anytls`、`hysteria2` 服务端：TLS 证书、`inbound-providers` 热更新、`IN-USER` 与 `/user-stats` |
 | [MCP 与 AI 助手](mcp.md) | 内置 Model Context Protocol（`/mcp`）服务、仅限本机的 OAuth 2.1 权限范围、诊断与控制工具及内置面板 AI 助手 |
+| [常见问题](faq.md) | 什么是 UDP 全锥形、哪些协议支持、为什么测出来仍是别的 NAT 类型 |
 
 ## 相关文档
 

@@ -95,12 +95,15 @@ When `dns.enable` is `false` (default), ClashRS delegates name resolution to the
 | `tls://` (DoT) | `853` | `tls://dns.quad9.net:853` |
 | `https://` (DoH) | `443` | `https://cloudflare-dns.com/dns-query` |
 | `dhcp://` | — | `dhcp://eth0` (queries DNS from the interface's DHCP lease) |
+| `system` | — | `system` (v0.14.1+) |
+| `rcode://` | — | `rcode://success`, `rcode://name_error`, `rcode://refused` (after v0.14.1) |
 
 Important details verified from source:
 
-- `"system"` is **not** supported as an upstream entry (logged and skipped).
+- **`system`** uses the operating system's DNS servers. It is skipped with a warning on iOS and Android, and ignores a proxy fragment.
+- **`rcode://`** answers with a fixed response code instead of asking a server, mostly for `nameserver-policy`, for example to block a domain. It wins over the other servers in its list.
 - **Scheme-less UDP** accepts explicit ports (`8.8.8.8:5353#PROXY`), hostnames with ports (`dns.google:5353`), bracketed IPv6 with ports (`[2400:3200::1]:5353`), and bare IPv6 with fragments (`2001:db8::1#PROXY`).
-- **DoH path is fixed to `/dns-query`**; custom URL paths on `https://` upstreams are ignored. Connecting to an IP-literal DoH server disables hostname certificate verification.
+- **DoH path**: The path and query of an `https://` URL are used as written. Without a path, `/dns-query` is used. Connecting to an IP-literal DoH server disables hostname certificate verification.
 - **URL fragment routing modifiers** (separated by `&` after `#`; non-ASCII proxy and interface names are percent-decoded):
     - `#<proxy_name>` or `#proxy=<proxy_name>` — send DNS queries through a specific outbound proxy or group. When `dns.enable: true`, references in `nameserver`, `fallback`, and `nameserver-policy` are validated at load against defined `proxies`, `proxy-groups`, `DIRECT`, `REJECT`, and `GLOBAL` (unknown names fail with `InvalidConfig`). On `default-nameserver` and `proxy-server-nameserver`, non-`DIRECT` proxy fragments log a warning and are ignored (bootstrap always goes `DIRECT`).
     - `#interface=<iface|auto>` — bind upstream queries to a specific interface (`auto` detects the default physical interface; inherited automatically when TUN is active).

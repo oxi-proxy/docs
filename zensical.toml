@@ -67,6 +67,7 @@ nav = [
     { "Transparent proxy & gateway" = "guides/transparent-proxy.md" },
     { "Server & multi-user deployment" = "guides/server-deployment.md" },
     { "MCP & AI assistant" = "guides/mcp.md" },
+    { "Frequently asked questions" = "guides/faq.md" },
   ] },
   { "Development" = [
     "development/index.md",

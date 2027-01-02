@@ -95,12 +95,15 @@ ClashRS 内置防污染 DNS 解析器与多协议本地 DNS 服务器（支持 U
 | `tls://`（DoT） | `853` | `tls://dns.quad9.net:853` |
 | `https://`（DoH） | `443` | `https://cloudflare-dns.com/dns-query` |
 | `dhcp://` | — | `dhcp://eth0`（从指定网卡 DHCP 租约获取 DNS） |
+| `system` | — | `system`（v0.14.1 起） |
+| `rcode://` | — | `rcode://success`、`rcode://name_error`、`rcode://refused`（v0.14.1 之后的版本） |
 
 源码核实的关键行为：
 
-- **不支持 `"system"`** 作为上游项（会打印警告并跳过）。
+- **`system`** 使用操作系统的 DNS 服务器。在 iOS 与 Android 上会打印警告并跳过；它会忽略代理 Fragment。
+- **`rcode://`** 不查询服务器，直接返回固定的响应码，主要用在 `nameserver-policy` 里，例如屏蔽某个域名。它优先于同一列表里的其他服务器。
 - **省略协议前缀的 UDP 上游**同时支持带端口的 IP（`8.8.8.8:5353#PROXY`）、带端口的域名（`dns.google:5353`）、带方括号端口的 IPv6（`[2400:3200::1]:5353`）以及带 Fragment 的裸 IPv6（`2001:db8::1#PROXY`）。
-- **DoH 路径固定为 `/dns-query`**，`https://` URL 中的自定义路径会被忽略；使用纯 IP 地址访问 DoH 时会跳过主机名证书校验。
+- **DoH 路径**：按 `https://` URL 中写的路径与查询参数请求，没写路径时用 `/dns-query`；使用纯 IP 地址访问 DoH 时会跳过主机名证书校验。
 - **支持 URL Fragment 路由修饰符**（`#` 后用 `&` 分隔；Fragment 中的非 ASCII 代理名与网卡名会自动执行百分号解码）：
     - `#<proxy_name>` 或 `#proxy=<proxy_name>`：通过指定出站代理或代理组发起该上游的 DNS 请求。当 `dns.enable: true` 时，`nameserver`、`fallback` 与 `nameserver-policy` 中引用的代理名会在加载阶段校验（需匹配已定义的 `proxies`、`proxy-groups` 或 `DIRECT`、`REJECT`、`GLOBAL`，未知名称会报 `InvalidConfig`）；`default-nameserver` 与 `proxy-server-nameserver` 上的非 `DIRECT` 代理 Fragment 会打印警告并忽略（引导解析始终走 `DIRECT`）。
     - `#interface=<iface|auto>`：绑定出站物理网卡（`auto` 自动探测默认物理网卡；启用 TUN 时会自动继承 TUN 默认出站网卡）。

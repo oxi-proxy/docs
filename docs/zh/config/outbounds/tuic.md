@@ -19,11 +19,11 @@
 | `alpn` | `list[string]` | 否 | `["h3"]` | TLS ALPN 列表。 |
 | `skip-cert-verify` | `bool` | 否 | `false` | 是否跳过 TLS 证书校验。 |
 | `udp-relay-mode` | `"native"` \| `"quic"` | 否 | `"native"` | 大小写不敏感；未知字符串回退为 `"quic"`。 |
-| `congestion-controller` | `"bbr"` \| `"bbr3"` \| `"cubic"` \| `"new_reno"`（`"newreno"`） | 否 | `"bbr"` | QUIC 拥塞控制算法（大小写不敏感）。 |
+| `congestion-controller` | `"bbr"` \| `"bbr3"` \| `"bbr1"` \| `"cubic"` \| `"new_reno"`（`"newreno"`） | 否 | `"bbr"` | QUIC 拥塞控制算法（大小写不敏感）。v0.14.1 之后的版本中 `bbr` 即 BBRv3，`bbr1` 选用旧的 BBRv1。 |
 | `reduce-rtt` | `bool` | 否 | `false` | 启用 QUIC 0-RTT 握手。 |
 | `fast-open` | `bool` | 否 | `false` | 与 `reduce-rtt` 取逻辑或（`reduce-rtt || fast-open`）。 |
 | `heartbeat-interval` | `u64`（毫秒） | 否 | `3000` | 心跳间隔。 |
-| `request-timeout` | `u64`（毫秒） | 否 | `4000` | 请求超时，同时用作 QUIC 空闲超时。 |
+| `request-timeout` | `u64`（毫秒） | 否 | `4000` | 握手与请求超时。QUIC 空闲超时为 `heartbeat-interval` 的两倍，至少 30 秒。 |
 | `max-open-stream` | `u64` | 否 | `32` | 单条 QUIC 连接最大并发流数。 |
 | `gc-interval` | `u64`（毫秒） | 否 | `3000` | UDP 分片 GC 间隔。 |
 | `gc-lifetime` | `u64`（毫秒） | 否 | `15000` | UDP 分片最大存活时间。 |

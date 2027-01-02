@@ -12,6 +12,7 @@ This section provides scenario-oriented guides for reaching your home network, m
 | [Transparent Proxy & Gateway](transparent-proxy.md) | Choosing between TUN, TProxy, and Redir; Linux workstation and LAN gateway blueprints with `routing-mark`, built-in `dns`, `systemd`, and verification checks |
 | [Server & Multi-User Deployment](server-deployment.md) | Running multi-user `shadowsocks` (SS2022 EIH), `anytls`, and `hysteria2` servers with TLS certificates, `inbound-providers` hot reload, `IN-USER` routing, and `/user-stats` accounting |
 | [MCP & AI Assistant](mcp.md) | Built-in Model Context Protocol (`/mcp`) server, loopback-only OAuth 2.1 scopes, diagnostic & control tools, and the embedded dashboard AI Assistant |
+| [Frequently Asked Questions](faq.md) | What full cone UDP is, which protocols support it, and why a test may still show another NAT type |
 
 ## Related Documentation
 

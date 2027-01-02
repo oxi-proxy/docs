@@ -19,11 +19,11 @@ Implements TUIC v5 over QUIC (powered by Wind TUIC + Quinn).
 | `alpn` | `list[string]` | No | `["h3"]` | TLS ALPN list. |
 | `skip-cert-verify` | `bool` | No | `false` | Skip TLS certificate verification. |
 | `udp-relay-mode` | `"native"` \| `"quic"` | No | `"native"` | Case-insensitive; unknown strings fall back to `"quic"`. |
-| `congestion-controller` | `"bbr"` \| `"bbr3"` \| `"cubic"` \| `"new_reno"` (`"newreno"`) | No | `"bbr"` | QUIC congestion control algorithm (case-insensitive). |
+| `congestion-controller` | `"bbr"` \| `"bbr3"` \| `"bbr1"` \| `"cubic"` \| `"new_reno"` (`"newreno"`) | No | `"bbr"` | QUIC congestion control algorithm (case-insensitive). In versions after v0.14.1, `bbr` means BBRv3, and `bbr1` selects the older BBRv1. |
 | `reduce-rtt` | `bool` | No | `false` | Enable QUIC 0-RTT handshake. |
 | `fast-open` | `bool` | No | `false` | Logical OR with `reduce-rtt` (`reduce-rtt || fast-open`). |
 | `heartbeat-interval` | `u64` (ms) | No | `3000` | Heartbeat interval in milliseconds. |
-| `request-timeout` | `u64` (ms) | No | `4000` | Handshake/request timeout and QUIC idle timeout. |
+| `request-timeout` | `u64` (ms) | No | `4000` | Handshake/request timeout. The QUIC idle timeout is twice `heartbeat-interval`, and at least 30 seconds. |
 | `max-open-stream` | `u64` | No | `32` | Maximum concurrent streams per QUIC connection. |
 | `gc-interval` | `u64` (ms) | No | `3000` | UDP fragment garbage-collection interval. |
 | `gc-lifetime` | `u64` (ms) | No | `15000` | UDP fragment maximum lifetime. |

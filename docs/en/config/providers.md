@@ -21,7 +21,8 @@ Supports **`http`** and **`file`** types (`inline` is not supported for `proxy-p
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `type` | `"http"` | Yes | — | Remote HTTP provider. |
-| `url` | `string` | Yes | — | Valid HTTP(S) URL (fetched directly; `proxy` is not implemented). |
+| `url` | `string` | Yes | — | Valid HTTP(S) URL. |
+| `proxy` | `string` | No | `DIRECT` | Proxy or group that `url` is downloaded through. It must not depend on this provider. |
 | `header` | `map[string -> string \| list[string]]` | No | `{}` | Custom HTTP request headers (validated at config load; defaults to `User-Agent: clash-rs/<version>` unless overridden). |
 | `path` | `string` | No | `proxy_providers/<md5(url)>.yaml` | Local cache file path (relative to `-d`). |
 | `interval` | `u64` (seconds) | No | `86400` (24 hours) | Auto-refresh interval (`0` disables scheduled fetches). |
@@ -80,7 +81,7 @@ proxy-providers:
 ```
 
 !!! note "Unsupported Mihomo `proxy-providers` Fields"
-    `proxy`, `filter`, `exclude-filter`, `exclude-type`, `override`, `payload`, `size-limit`, `dialer-proxy`, `health-check.expected-status`, and `health-check.timeout` are not defined.
+    `filter`, `exclude-filter`, `exclude-type`, `override`, `payload`, `size-limit`, `dialer-proxy`, `health-check.expected-status`, and `health-check.timeout` are not defined.
 
 ---
 

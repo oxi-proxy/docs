@@ -24,7 +24,7 @@ profile:
   store-fake-ip: false
   store-smart-stats: true
 
-# Static hosts (active when dns.use-hosts is true; accepts single IP or list)
+# Static hosts (active when dns.use-hosts is true; accepts an IP, a list, or another domain)
 hosts:
   router.lan: 192.168.1.1
   app.internal:

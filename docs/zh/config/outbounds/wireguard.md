@@ -20,7 +20,7 @@
 | `remote-dns-resolve` | — | `bool` | 否 | `false` | 是否通过隧道向 `dns` 列表解析目标域名。 |
 | `dns` | — | `list[IP]` | 否 | 无 | 隧道内 DNS 服务器 IP 列表（固定端口 53，`remote-dns-resolve: true` 时随机选取）。 |
 | `allowed-ips` | — | `list[CIDR]` | 否 | `[]` | 允许的对端网段列表。 |
-| `reserved-bits` | — | `list[u8]` | 否 | `[0, 0, 0]` | 3 字节 WireGuard 保留位（长度 >= 3 时取前 3 字节）。 |
+| `reserved-bits` | `reserved` | `list[u8]` \| `string` | 否 | `[0, 0, 0]` | WireGuard 保留字段，必须正好 3 字节，可写成列表或 Base64。 |
 
 ## 配置示例
 

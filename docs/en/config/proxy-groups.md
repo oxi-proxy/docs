@@ -13,7 +13,7 @@ Proxy groups combine individual outbound proxies and [`proxy-providers`](provide
 ### Health-Check & Selection Lifecycle
 
 - **Name-based tracking**: `select` and `url-test` track their chosen node **by name**, preserving the selection across provider refreshes and node reordering.
-- **Lazy checks & backoff**: For `url-test`, `load-balance`, and `smart` with `lazy: true`, dialing marks the provider as recently used (`last_touch`) rather than starting a health check immediately; the initial and subsequent checks still run on the periodic timer tick (up to nearly one full `interval` later). Dead-proxy backoff is tracked per proxy.
+- **Lazy checks & backoff**: With `lazy: true`, periodic checks run only while the group is in use. In versions after v0.14.1, the first use starts a check right away, and checks pause once the group has been idle for one `interval`. Up to v0.14.1, a use only marks the group, and the check waits for the next timer tick. Dead-proxy backoff is tracked per proxy.
 - **Clean reload cancellation**: Background health-check loops and `smart` stats persistence tasks cancel cleanly on config reload.
 
 !!! note "Unsupported Mihomo Proxy Group Keys"
@@ -51,7 +51,7 @@ Automatically selects the lowest-latency alive proxy based on periodic HTTP heal
 | `url` | `string` | **Yes** | — | Health-check URL (e.g. `http://www.gstatic.com/generate_204`). |
 | `interval` | `u64` (seconds) | **Yes** | — | Periodic check interval (`0` disables automatic checks). |
 | `tolerance` | `u16` (ms) | No | `0` | Latency difference threshold before switching proxies. |
-| `lazy` | `bool` | No | `false` | Defer checks until the group is actively used. |
+| `lazy` | `bool` | No | `true` (`false` up to v0.14.1) | Only run periodic checks while the group is in use. |
 | `icon` | `string` | No | `None` | Dashboard icon. |
 
 **Advanced runtime behaviors**:
@@ -72,7 +72,7 @@ Selects the first alive proxy in list order; falls back to the first proxy if al
 | `name`, `type`, `proxies`, `use`, `icon` | Same as above | — | — | `type: fallback`. |
 | `url` | `string` | **Yes** | — | Health-check URL. |
 | `interval` | `u64` (seconds) | **Yes** | — | Check interval. |
-| `lazy` | `bool` | No | `false` | Defer checks until traffic arrives. |
+| `lazy` | `bool` | No | `true` (`false` up to v0.14.1) | Only run periodic checks while the group is in use. |
 
 ---
 
@@ -85,7 +85,7 @@ Distributes connections across alive proxies. Reports `support_udp() == true` wh
 | `name`, `type`, `proxies`, `use`, `icon` | Same as above | — | — | `type: load-balance`. |
 | `url` | `string` | **Yes** | — | Health-check URL. |
 | `interval` | `u64` (seconds) | **Yes** | — | Check interval. |
-| `lazy` | `bool` | No | `false` | Defer checks until traffic arrives. |
+| `lazy` | `bool` | No | `true` (`false` up to v0.14.1) | Only run periodic checks while the group is in use. |
 | `strategy` | `"consistent-hashing"` \| `"round-robin"` \| `"sticky-session"` | No | `"consistent-hashing"` | Distribution strategy. |
 
 All three `strategy` modes are active at runtime:
@@ -123,11 +123,12 @@ Adaptive scoring group that ranks proxies using historical latency, success rate
 | `type` | `"smart"` | Yes | — | Group type. |
 | `proxies` / `use` | `list[string]` | At least one | `None` | Member proxies / providers. |
 | `udp` | `bool` | No | `true` | Enable UDP support. |
-| `lazy` | `bool` | No | `false` | Lazy evaluation flag. |
+| `lazy` | `bool` | No | `true` (`false` up to v0.14.1) | Only run periodic checks while the group is in use. |
 | `url` | `string` | No | `None` | Optional test URL. |
+| `interval` | `u64` (seconds) | No | `300` | Time between latency tests of `proxies`; `0` turns them off. Providers in `use` have their own `health-check`. |
 | `max-retries` | `u32` | No | Adaptive (`2..=6`, initial `3`) | Max TCP retry attempts; when omitted or `0`, computed adaptively from average success rate. |
 | `bandwidth-weight` | `f64` | No | `0.0` (disabled) | When `> 0.0`, adds `delay * 0.1 * bandwidth-weight` to node scoring. |
-| `site-stickiness` | `f64` | No | `None` | Parsed for compatibility (not yet wired into runtime options). |
+| `site-stickiness` | `f64` | No | `0.8` | From `0.0` to `1.0`. Higher values keep a site on the proxy that last reached it. At `0.8`, another proxy must score five times better to take over. Only TCP connections are remembered. |
 | `icon` | `string` | No | `None` | Dashboard icon. |
 
 ## Example

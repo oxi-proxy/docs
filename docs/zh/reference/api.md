@@ -74,6 +74,7 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | `GET` | `/group` | 获取所有代理组列表（`{"proxies": [...]}`）。 |
 | `GET` | `/group/{name}` | 获取单个代理组详情（非组或不存在返回 `404`）。 |
 | `GET` | `/group/{name}/delay` | 测试代理组及全部成员延迟（必填 `?url=&timeout=`，传空 `url=` 使用组配置 URL）。返回 `{"<group_name>": <ms>}`。 |
+| `GET` | `/group/{name}/decision` | **ClashRS 扩展**：查看 `smart` 组针对某个目标给各成员的评分（其他组返回 `400`）。使用[目标参数](#target-parameters)。 |
 
 对于 `GET /group/{name}/delay`，`url` 与 `timeout` 两个查询参数均须提供以通过解析；若代理组已配置测速 URL 可传空值 `url=`，当组自身未配置或为空时回退使用 `?url=`。
 
@@ -91,13 +92,15 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | `GET` | `/providers/rules/{provider}` | 获取单个规则提供者详情。 |
 | `PUT` | `/providers/rules/{provider}` | 触发刷新规则提供者（`202 Accepted`）。 |
 | `GET` | `/providers/rules/{provider}/rules` | **ClashRS 扩展接口**：返回该规则提供者的前 500 条规则（`{"rules": [...]}`）。 |
-| `GET` | `/providers/rules/{provider}/match` | **ClashRS 扩展接口**：测试 `?target=<host:port>` 是否命中该规则提供者（`{"match": <bool>}`）。 |
+| `GET` | `/providers/rules/{provider}/match` | **ClashRS 扩展接口**：测试 `?target=<host:port>` 是否命中该规则提供者（`{"match": <bool>, "rule": "<matching rule>"}`）。 |
 
 ### 规则、连接、流聚合与监控
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/rules` | 获取当前全部路由规则（`{"rules": [...]}`）。 |
+| `GET` | `/rules/preview` | **ClashRS 扩展**：查看某个目标会命中哪条规则和哪个出站，不实际连接。使用[目标参数](#target-parameters)。 |
+| `POST` | `/rules/preview` | 同上，但用请求里给出的候选规则列表。请求体：`{"host": ..., "port": ..., "network": ..., "rules": ["DOMAIN,example.com,DIRECT", ...]}`。 |
 | `GET` | `/connections` | HTTP 返回当前活跃连接快照；WebSocket 升级后按周期推送快照（可选 `?interval=<secs>`，默认 `1`）。 |
 | `DELETE` | `/connections` | 关闭所有活跃连接。 |
 | `DELETE` | `/connections/{id}` | 按 UUID 关闭单个连接。 |
@@ -105,6 +108,7 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | `GET` | `/memory` | HTTP 返回 `{"inuse", "oslimit"}` 字节数；WS 按 `?interval=<secs>` 推送（默认 `1`，`0` 钳制为 `1`）且 `oslimit` 一致。 |
 | `GET`（WS） | `/traffic`（或 `/ws/traffic`） | WebSocket 每秒推送实时速率 `{"up": <B/s>, "down": <B/s>}`。 |
 | `GET`（WS） | `/logs`（或 `/ws/logs`） | WebSocket 推送实时 `LogEvent` JSON 日志流（消费滞后时跳过旧条目而非关闭连接）。 |
+| `GET`（WS） | `/ws/events` | **ClashRS 扩展**：以 JSON 推送核心事件（`runId`、`id`、`timestamp`、`type`、`severity`、`source`、`data`）的 WebSocket 流。先补发最近的事件；带上 `?run_id=<runId>&since=<id>` 可从断点继续。 |
 | `GET` | `/user-stats` | **ClashRS 扩展接口**：返回并清零自上次调用以来按 `inboundUser` 累计的流量（`{"<user>": {"upload": <bytes>, "download": <bytes>}}`）。 |
 
 - **`GET /flows` 参数**：`?top=<1..=500>`（默认 `20`）、`?include_closed=<bool>`（默认 `true`）；WebSocket 升级支持 `?interval=<secs>`（默认 `5`）。
@@ -115,7 +119,22 @@ ClashRS 通过 TCP 和/或本地 IPC（Unix Domain Socket / Windows Named Pipe�
 | --- | --- | --- |
 | `POST` | `/cache/fakeip/flush` | 清空 Fake-IP 映射缓存（未开启 Fake-IP 返回 `400`，成功返回 `204`）。 |
 | `POST` | `/cache/dns/flush` | 清空 DNS 响应缓存（`204 No Content`）。 |
-| `GET` | `/dns/query` | 调用内置 DNS 解析器查询（系统解析器模式下返回 `400`）。必填参数：`?name=<domain>&type=<RRType>`（无效 `type` 回退 `A`），返回 DoH JSON 响应。 |
+| `GET` | `/dns/query` | 调用内置 DNS 解析器查询（系统解析器模式下返回 `400`）。必填参数：`?name=<domain>&type=<RRType>`（大小写不敏感，未知 `type` 返回 `400`；v0.14.1 及更早版本会当作 `A`），返回 DoH JSON 响应。 |
+| `GET` | `/dns/stats` | **ClashRS 扩展**：DNS 解析统计，包括缓存命中率（使用系统解析器时返回 `501`）。 |
+
+### 诊断
+
+以下都是 **ClashRS 扩展**。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/diagnostics/network` | 像客户端一样实际连接目标（限时 5 秒），返回命中的规则、经过的代理和各阶段耗时。使用[目标参数](#target-parameters)。 |
+| `GET` | `/diagnostics/proxies/quality` | 各代理自上次重启或统计重置以来的连接质量与流量合计。 |
+| `GET` | `/diagnostics/proxies/quality/{id}` | 单个代理的近期样本，`id` 为列表里的 `proxyId`。 |
+
+#### 目标参数 { #target-parameters }
+
+`?host=<域名或 IP>` 必填；`port` 默认 `443`；`network` 为 `tcp`（默认）或 `udp`。
 
 ## `curl` 调用示例
 

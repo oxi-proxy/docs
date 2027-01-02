@@ -13,7 +13,7 @@
 ### 健康检查与节点选择生命周期
 
 - **按节点名跟踪**：`select` 与 `url-test` 均按**节点名称**记录当前选中节点，在 Provider 刷新或节点重新排序后仍保持原选择。
-- **按需测速与退避**：当 `url-test`、`load-balance` 或 `smart` 开启 `lazy: true` 时，建连拨号仅标记 Provider 为近期活跃（更新 `last_touch`），并不会立即发起测速；首次与后续测速仍由周期定时器 tick 触发（距离拨号最多可能接近一个完整 `interval`）。不可用节点的退避状态按节点独立记录。
+- **按需测速与退避**：`lazy: true` 时，只在代理组被使用期间定时测速。v0.14.1 之后的版本在首次使用时立即测速，空闲满一个 `interval` 后暂停；v0.14.1 及更早版本在使用时只做标记，等下一次定时器触发才测速。不可用节点的退避状态按节点独立记录。
 - **重载时干净取消**：后台健康检查任务与 `smart` 统计持久化任务会在配置重载时干净中止。
 
 !!! note "未实现的 Mihomo 代理组字段"
@@ -51,7 +51,7 @@
 | `url` | `string` | **是** | — | 健康检查 URL（如 `http://www.gstatic.com/generate_204`）。 |
 | `interval` | `u64`（秒） | **是** | — | 自动测速间隔（`0` 禁用定时测速）。 |
 | `tolerance` | `u16`（毫秒） | 否 | `0` | 切换节点的延迟容差阈值。 |
-| `lazy` | `bool` | 否 | `false` | 是否仅在有流量经过时才触发测速。 |
+| `lazy` | `bool` | 否 | `true`（v0.14.1 及更早为 `false`） | 仅在代理组有流量使用时定时测速。 |
 | `icon` | `string` | 否 | 无 | 面板图标。 |
 
 **高级运行时特性**：
@@ -72,7 +72,7 @@
 | `name`、`type`、`proxies`、`use`、`icon` | 同上 | — | — | `type: fallback`。 |
 | `url` | `string` | **是** | — | 健康检查 URL。 |
 | `interval` | `u64`（秒） | **是** | — | 检测间隔。 |
-| `lazy` | `bool` | 否 | `false` | 延迟检测开关。 |
+| `lazy` | `bool` | 否 | `true`（v0.14.1 及更早为 `false`） | 仅在代理组有流量使用时定时测速。 |
 
 ---
 
@@ -85,7 +85,7 @@
 | `name`、`type`、`proxies`、`use`、`icon` | 同上 | — | — | `type: load-balance`。 |
 | `url` | `string` | **是** | — | 健康检查 URL。 |
 | `interval` | `u64`（秒） | **是** | — | 检测间隔。 |
-| `lazy` | `bool` | 否 | `false` | 延迟检测开关。 |
+| `lazy` | `bool` | 否 | `true`（v0.14.1 及更早为 `false`） | 仅在代理组有流量使用时定时测速。 |
 | `strategy` | `"consistent-hashing"` \| `"round-robin"` \| `"sticky-session"` | 否 | `"consistent-hashing"` | 分配策略。 |
 
 三种 `strategy` 在运行时均实际生效：
@@ -123,11 +123,12 @@
 | `type` | `"smart"` | 是 | — | 组类型。 |
 | `proxies` / `use` | `list[string]` | 至少其一 | 无 | 成员节点或提供者。 |
 | `udp` | `bool` | 否 | `true` | 是否支持 UDP。 |
-| `lazy` | `bool` | 否 | `false` | 延迟评估开关。 |
+| `lazy` | `bool` | 否 | `true`（v0.14.1 及更早为 `false`） | 仅在代理组有流量使用时定时测速。 |
 | `url` | `string` | 否 | 无 | 可选测试 URL。 |
+| `interval` | `u64`（秒） | 否 | `300` | `proxies` 的测速间隔，`0` 表示关闭。`use` 引用的提供者用自己的 `health-check`。 |
 | `max-retries` | `u32` | 否 | 自适应（`2..=6`，初始 `3`） | TCP 最大重试次数；省略或为 `0` 时按平均成功率动态计算。 |
 | `bandwidth-weight` | `f64` | 否 | `0.0`（禁用） | 大于 `0.0` 时将 `delay * 0.1 * bandwidth-weight` 计入节点评分。 |
-| `site-stickiness` | `f64` | 否 | 无 | 兼容解析字段（尚未接入运行时）。 |
+| `site-stickiness` | `f64` | 否 | `0.8` | 取值 `0.0` 到 `1.0`。值越大，同一网站越倾向继续用上次连通它的代理；为 `0.8` 时，其他代理的评分要好五倍才会换过去。只记录 TCP 连接。 |
 | `icon` | `string` | 否 | 无 | 面板图标。 |
 
 ## 配置示例
