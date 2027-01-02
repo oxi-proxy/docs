@@ -20,6 +20,11 @@
 | `client-name` | `string` | 否 | `"clash-rs"` | 上报给控制服务器的客户端名称。 |
 | `ephemeral` | `bool` | 否 | `false` | 设为 `true` 时注册为临时节点并忽略 `state-dir` 持久化。 |
 
+## 自建 Headscale
+
+- **必须使用 HTTPS**，证书要由公共 CA 签发。明文 HTTP 和自签名证书都不行。
+- **节点要同时有 IPv4 和 IPv6 地址**：在 Headscale 配置里同时设置 `prefixes.v4` 和 `prefixes.v6`。只设一个时，ClashRS 无法连接。
+
 ## 配置示例
 
 ```yaml

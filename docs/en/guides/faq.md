@@ -16,11 +16,13 @@ A proxy has to do two things for this: send all of an app's UDP packets from one
 | Outbound | Full cone | Notes |
 | --- | --- | --- |
 | `direct` | Yes | The result depends on your own router and firewall. |
-| `ss`, `trojan`, `socks5`, `hysteria2`, `tuic` | Yes | |
+| `ss`, `trojan`, `socks5`, `hysteria2`, `tuic`, `shadowquic` | Yes | |
+| `naive` | Yes | UDP is off by default. Set [`udp: true`](../config/outbounds/naive.md) if the server supports UDP over TCP v2. |
+| `wireguard` | Yes | A server that forwards to the internet through its own NAT, as most do, usually only lets in the addresses that the app has contacted. |
+| `tailscale` | Yes | For devices and subnet routes in your tailnet. |
 | `anytls` | After v0.14.1 | |
 | `vless` | After v0.14.1 | On by default. Set [`packet-encoding: none`](../config/outbounds/vless.md) if the server does not support XUDP. |
 | `vmess` | After v0.14.1 | Off by default. Set [`packet-encoding: xudp`](../config/outbounds/vmess.md) if the server supports it. |
-| `wireguard`, `tailscale`, `naive`, `shadowquic` | Not tested | |
 | `ssh`, `tor` | No | These do not carry UDP. |
 
 These results are for apps that use the SOCKS5 inbound or TUN. An HTTP proxy does not carry UDP. UDP must also be on for the node: some outbounds need [`udp: true`](../config/outbounds/index.md).

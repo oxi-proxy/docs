@@ -16,11 +16,13 @@
 | 出站 | 全锥形 | 说明 |
 | --- | --- | --- |
 | `direct` | 支持 | 实际结果取决于你自己的路由器和防火墙。 |
-| `ss`、`trojan`、`socks5`、`hysteria2`、`tuic` | 支持 | |
+| `ss`、`trojan`、`socks5`、`hysteria2`、`tuic`、`shadowquic` | 支持 | |
+| `naive` | 支持 | UDP 默认关闭。服务端支持 UDP over TCP v2 时，设置 [`udp: true`](../config/outbounds/naive.md)。 |
+| `wireguard` | 支持 | 多数服务器访问外网时还会再做一层 NAT，这时通常只放行应用联系过的地址。 |
+| `tailscale` | 支持 | 适用于 tailnet 里的设备和子网路由。 |
 | `anytls` | v0.14.1 之后的版本支持 | |
 | `vless` | v0.14.1 之后的版本支持 | 默认开启。服务端不支持 XUDP 时，设置 [`packet-encoding: none`](../config/outbounds/vless.md)。 |
 | `vmess` | v0.14.1 之后的版本支持 | 默认关闭。服务端支持时，设置 [`packet-encoding: xudp`](../config/outbounds/vmess.md)。 |
-| `wireguard`、`tailscale`、`naive`、`shadowquic` | 未测试 | |
 | `ssh`、`tor` | 不支持 | 这两种协议不传输 UDP。 |
 
 以上结果适用于通过 SOCKS5 入站或 TUN 接入的应用。HTTP 代理不传输 UDP。节点本身也要开启 UDP：部分出站需要写 [`udp: true`](../config/outbounds/index.md)。

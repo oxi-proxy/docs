@@ -20,6 +20,11 @@ For a complete setup, see [Reach Your Home Network with Tailscale](../../guides/
 | `client-name` | `string` | No | `"clash-rs"` | Client identifier reported to the control server. |
 | `ephemeral` | `bool` | No | `false` | Register as an ephemeral node (ignores `state-dir` persistence). |
 
+## Self-hosted Headscale
+
+- **HTTPS is required**, with a certificate from a public CA. Plain HTTP and self-signed certificates do not work.
+- **Give nodes both IPv4 and IPv6 addresses**: set `prefixes.v4` and `prefixes.v6` in the Headscale config. With only one of them, ClashRS cannot connect.
+
 ## Example
 
 ```yaml
